@@ -112,15 +112,19 @@ struct HistoryScreen: View {
         .buttonStyle(RowButtonStyle())
         .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
         .listRowBackground(Color.card)
-        // Text labels: iOS draws them inside the action, as tall as the row.
-        // Explicit tints, or the app's yellow accent would colour Delete.
+        // Icons only (VoiceOver still reads the names). Explicit tints, or the
+        // app's yellow accent would colour Delete.
         .swipeActions(edge: .trailing) {
-            Button(role: .destructive) { store.remove(entry) } label: { Text("Delete") }
-                .tint(.red)
+            Button(role: .destructive) { store.remove(entry) } label: {
+                Image(systemName: "trash").accessibilityLabel("Delete")
+            }
+            .tint(.red)
         }
         .swipeActions(edge: .leading) {
-            Button { store.togglePin(entry) } label: { Text(entry.pinned ? "Unpin" : "Pin") }
-                .tint(.orange)
+            Button { store.togglePin(entry) } label: {
+                Image(systemName: entry.pinned ? "pin.slash" : "pin").accessibilityLabel(entry.pinned ? "Unpin" : "Pin")
+            }
+            .tint(.orange)
         }
         .contextMenu {
             Button { store.copy(entry); show("Copied") } label: { Label("Copy", systemImage: "doc.on.doc") }
