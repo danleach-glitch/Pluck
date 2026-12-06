@@ -204,8 +204,8 @@ struct SettingsView: View {
         }
         .frame(width: Self.size.width, height: height, alignment: .top)
         .background(Color.flat)
-        // Switches: ink by day, yellow at night. Buttons: words in a hairline capsule.
-        .tint(Color.action)
+        // Switches: Pluck yellow. Buttons: words in a hairline capsule.
+        .tint(Color.pluckYellow)
         .buttonStyle(PaperButtonStyle())
         // Drag anywhere that isn't a control to move the window.
         .gesture(WindowDragGesture())

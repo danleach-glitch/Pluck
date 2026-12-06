@@ -222,7 +222,7 @@ struct HistoryView: View {
             }
             .toggleStyle(.switch)
             .controlSize(.small)
-            .tint(Color.action)
+            .tint(Color.pluckYellow)
             .help(store.enabled ? "Turn Pluck off: nothing is copied or saved" : "Turn Pluck on")
             Spacer(minLength: 8)
             moreMenu
