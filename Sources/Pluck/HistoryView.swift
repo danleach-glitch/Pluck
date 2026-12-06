@@ -61,7 +61,7 @@ struct HistoryView: View {
 
     @ViewBuilder private var banner: some View {
         if !store.enabled {
-            bannerRow(icon: "power", color: .secondary, text: "Pluck is off. Nothing is copied or saved.",
+            bannerRow(icon: nil, color: .secondary, text: "Pluck is off. Nothing is copied or saved.",
                       action: "Turn On") { store.setEnabled(true) }
         } else if !store.accessibilityAllowed {
             bannerRow(icon: "exclamationmark.triangle.fill", color: .orange,
@@ -71,9 +71,9 @@ struct HistoryView: View {
         }
     }
 
-    private func bannerRow(icon: String, color: Color, text: String, action: String, perform: @escaping () -> Void) -> some View {
+    private func bannerRow(icon: String?, color: Color, text: String, action: String, perform: @escaping () -> Void) -> some View {
         HStack(spacing: 10) {
-            Image(systemName: icon).foregroundStyle(color)
+            if let icon { Image(systemName: icon).foregroundStyle(color) }
             Text(text).font(.system(size: 12)).foregroundStyle(.secondary)
             Spacer(minLength: 8)
             Button(action, action: perform)
@@ -289,10 +289,7 @@ struct ClipRow: View {
                 rowButton(entry.pinned ? "pin.slash" : "pin", help: entry.pinned ? "Unpin" : "Pin", action: onPin)
                 rowButton("trash", help: "Delete", tint: .red, action: onRemove)
             } else if entry.pinned {
-                Image(systemName: "pin.fill")
-                    .font(.system(size: 10))
-                    .foregroundStyle(Color.orange)
-                    .frame(width: 24, height: 22)
+                rowButton("pin.slash", help: "Unpin", action: onPin)
             }
             if let number, number <= 9 {
                 Text("⌘\(number)")
