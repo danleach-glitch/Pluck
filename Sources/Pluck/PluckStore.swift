@@ -16,12 +16,18 @@ final class PluckStore: ObservableObject {
 
     /// Called after Pluck itself writes to the clipboard, so that write isn't recorded twice.
     var afterPasteboardWrite: () -> Void = {}
+    /// The image last saved from (or put on) the clipboard, with the clipboard's
+    /// change count then. Lets the panel mark it without re-reading the image.
+    private(set) var clipboardImage: (changeCount: Int, hash: String)?
 
     private let defaults = UserDefaults.standard
     private let storage: HistoryStorage?
     private var observers: [NSObjectProtocol] = []
     private var timer: Timer?
     private var ticks = 0
+    /// Image bytes, when the Keychain can't be read and nothing goes to disk.
+    private var memoryImages: [String: Data] = [:]
+    private let thumbnails = NSCache<NSString, NSImage>()
 
     init() {
         do {
@@ -78,13 +84,76 @@ final class PluckStore: ObservableObject {
         save()
     }
 
+    /// Saves a copied image, unless it came from an excluded app. Converting
+    /// and hashing a big image takes a moment, so it's done off the main thread.
+    func recordImage(_ raw: Data) {
+        let source = Self.externalFrontmostApp()?.bundleIdentifier ?? targetApp?.bundleIdentifier
+        guard !exclusions.isExcluded(source) else { return }
+        let changeCount = NSPasteboard.general.changeCount
+        Task {
+            let result = await Task.detached(priority: .userInitiated) { ClipboardImage.normalize(raw) }.value
+            guard let (png, image) = result else { return }
+            clipboardImage = (changeCount, image.hash)
+            guard storeImage(png, hash: image.hash), history.add(image: image, app: source) else { return }
+            save()
+        }
+    }
+
+    /// Writes the image file before the history refers to it.
+    private func storeImage(_ png: Data, hash: String) -> Bool {
+        guard let storage else {
+            memoryImages[hash] = png
+            return true
+        }
+        do {
+            try storage.saveImage(png, hash: hash)
+            return true
+        } catch {
+            NSLog("Pluck: couldn't save an image: \(error)")
+            return false
+        }
+    }
+
+    func imageData(_ image: ClipImage) -> Data? {
+        memoryImages[image.hash] ?? storage?.loadImage(hash: image.hash)
+    }
+
+    /// A small version of a saved image for the panel. Decrypted and decoded off the main thread.
+    func thumbnail(_ image: ClipImage) async -> NSImage? {
+        let key = image.hash as NSString
+        if let cached = thumbnails.object(forKey: key) { return cached }
+        let memory = memoryImages[image.hash]
+        let storage = storage
+        let thumb = await Task.detached(priority: .userInitiated) {
+            (memory ?? storage?.loadImage(hash: image.hash)).flatMap { ClipboardImage.thumbnail($0, maxPixels: 400) }
+        }.value
+        if let thumb { thumbnails.setObject(thumb, forKey: key) }
+        return thumb
+    }
+
+    func cachedThumbnail(_ image: ClipImage) -> NSImage? {
+        thumbnails.object(forKey: image.hash as NSString)
+    }
+
     /// Puts an entry back on the clipboard and moves it to the top.
     func copy(_ entry: ClipEntry) {
         let pb = NSPasteboard.general
-        pb.clearContents()
-        pb.setString(entry.text, forType: .string)
-        afterPasteboardWrite()
-        history.add(entry.text, app: entry.appBundleID)
+        if let image = entry.image {
+            guard let png = imageData(image) else {
+                NSLog("Pluck: a saved image is missing; removing it from history")
+                remove(entry)
+                return
+            }
+            ClipboardImage.write(png, to: pb)
+            clipboardImage = (pb.changeCount, image.hash)
+            afterPasteboardWrite()
+            history.add(image: image, app: entry.appBundleID)
+        } else {
+            pb.clearContents()
+            pb.setString(entry.text, forType: .string)
+            afterPasteboardWrite()
+            history.add(entry.text, app: entry.appBundleID)
+        }
         save()
     }
 
@@ -106,9 +175,12 @@ final class PluckStore: ObservableObject {
     /// Writes history encrypted. Once that works, any unencrypted copy left in
     /// preferences by an earlier build is removed.
     private func save() {
+        let hashes = history.imageHashes
+        memoryImages = memoryImages.filter { hashes.contains($0.key) }
         guard let storage else { return }
         do {
             try storage.save(history.entries)
+            storage.pruneImages(keeping: hashes)
             if defaults.object(forKey: Pref.entries) != nil || defaults.object(forKey: Pref.legacyHistory) != nil {
                 defaults.removeObject(forKey: Pref.entries)
                 defaults.removeObject(forKey: Pref.legacyHistory)

@@ -8,6 +8,8 @@ import PluckCore
 /// If the key can't be read, nothing is written to disk (history stays in memory).
 struct HistoryStorage {
     let fileURL: URL
+    /// Copied images, one encrypted file each, named by the image's hash.
+    let imagesURL: URL
     private let key: SymmetricKey
 
     init() throws {
@@ -21,6 +23,8 @@ struct HistoryStorage {
         values.isExcludedFromBackup = true
         try? dir.setResourceValues(values)
         fileURL = dir.appendingPathComponent("history.sealed")
+        imagesURL = dir.appendingPathComponent("images", isDirectory: true)
+        try fm.createDirectory(at: imagesURL, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
     }
 
     var exists: Bool { FileManager.default.fileExists(atPath: fileURL.path) }
@@ -44,6 +48,33 @@ struct HistoryStorage {
         let sealed = try HistoryVault.seal(entries, key: key)
         try sealed.write(to: fileURL, options: [.atomic])
         try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: fileURL.path)
+    }
+
+    // MARK: Images
+
+    private func imageURL(_ hash: String) -> URL {
+        imagesURL.appendingPathComponent(hash).appendingPathExtension("sealed")
+    }
+
+    func saveImage(_ png: Data, hash: String) throws {
+        let url = imageURL(hash)
+        guard !FileManager.default.fileExists(atPath: url.path) else { return }
+        try HistoryVault.sealData(png, key: key).write(to: url, options: [.atomic])
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+    }
+
+    func loadImage(hash: String) -> Data? {
+        guard let data = try? Data(contentsOf: imageURL(hash)) else { return nil }
+        return try? HistoryVault.openData(data, key: key)
+    }
+
+    /// Deletes saved images the history no longer refers to.
+    func pruneImages(keeping hashes: Set<String>) {
+        let fm = FileManager.default
+        guard let files = try? fm.contentsOfDirectory(at: imagesURL, includingPropertiesForKeys: nil) else { return }
+        for file in files where !hashes.contains(file.deletingPathExtension().lastPathComponent) {
+            try? fm.removeItem(at: file)
+        }
     }
 }
 

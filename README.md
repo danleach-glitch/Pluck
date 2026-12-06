@@ -28,6 +28,7 @@ Pluck is a small, open-source menu bar app for macOS. It copies any text you sel
 - Pin copies you reuse. Pinned copies stay at the top and are never cleared or deleted automatically.
 - The copy that's on the clipboard now is marked with a yellow dot.
 - Your normal ⌘C copies are saved too.
+- Images are saved too: screenshots copied to the clipboard, Copy Image in a browser, a selection in Preview. They show as thumbnails; type "image" to list only images.
 
 **Control**
 - Turn Pluck off everywhere with one switch, or disable it in the app you're using with one click.
@@ -43,7 +44,7 @@ Pluck sees everything you select, so it's built to keep that to itself.
 | | |
 |---|---|
 | **Nothing leaves your Mac** | The only network request Pluck ever makes is an update check, and only if you allow it. It downloads a small list of versions from GitHub and sends nothing you've copied. |
-| **Encrypted at rest** | History is saved with AES-256-GCM in `~/Library/Application Support/Pluck/history.sealed`. The key is random, stored in your login Keychain, and never leaves your Mac. If the file is changed, Pluck refuses to read it. |
+| **Encrypted at rest** | History is saved with AES-256-GCM in `~/Library/Application Support/Pluck/history.sealed`, and each copied image in its own encrypted file in `images/` beside it. Images are deleted when their copy leaves the history. The key is random, stored in your login Keychain, and never leaves your Mac. If the file is changed, Pluck refuses to read it. |
 | **Locked-down file** | The history file is readable only by you (permissions 0600, folder 0700) and is excluded from backups, which couldn't decrypt it anyway. |
 | **Never stored on failure** | If the Keychain can't be read, history stays in memory and nothing is written to disk. |
 | **Password fields skipped** | Pluck never reads, or presses ⌘C in, a password field. |

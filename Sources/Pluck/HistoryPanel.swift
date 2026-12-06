@@ -20,6 +20,7 @@ final class HistoryPanelModel: ObservableObject {
     @Published private(set) var keyboardActive = false
     /// What's on the clipboard now; the matching row is marked in yellow.
     @Published private(set) var clipboardText: String?
+    @Published private(set) var clipboardImageHash: String?
     /// Bumped each time the panel opens, so the view can reset scroll and focus.
     @Published private(set) var openCount = 0
     /// Bumped to ask the list to scroll to the very top.
@@ -40,12 +41,17 @@ final class HistoryPanelModel: ObservableObject {
     func prepareForOpen() {
         query = ""
         keyboardActive = false
-        clipboardText = NSPasteboard.general.string(forType: .string)
+        let pb = NSPasteboard.general
+        clipboardText = pb.string(forType: .string)
+        clipboardImageHash = store.clipboardImage.flatMap { $0.changeCount == pb.changeCount ? $0.hash : nil }
         selectFirst()
         openCount += 1
     }
 
-    func isOnClipboard(_ entry: ClipEntry) -> Bool { entry.text == clipboardText }
+    func isOnClipboard(_ entry: ClipEntry) -> Bool {
+        if let image = entry.image { return image.hash == clipboardImageHash }
+        return entry.text == clipboardText
+    }
 
     func selectFirst() { selectedID = rows.first?.id }
 

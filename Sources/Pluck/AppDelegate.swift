@@ -45,6 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                                name: UserDefaults.didChangeNotification, object: nil)
 
         monitor.onNewText = { [weak self] text in self?.store.record(text) }
+        monitor.onNewImage = { [weak self] data in self?.store.recordImage(data) }
         monitor.start()
 
         AccessibilityAccess.showGuide = { [weak self] in self?.showAccessibilityGuide() }
