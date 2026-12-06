@@ -161,7 +161,8 @@ struct HistoryView: View {
     private func row(_ entry: ClipEntry, number: Int?) -> some View {
         ClipRow(entry: entry,
                 number: number.map { $0 + 1 },
-                selected: model.selectedID == entry.id,
+                selected: model.keyboardActive && model.selectedID == entry.id,
+                onClipboard: model.isOnClipboard(entry),
                 onChoose: { model.onChoose(entry) },
                 onPin: { model.togglePin(entry) },
                 onRemove: { model.remove(entry) })
@@ -220,6 +221,7 @@ struct ClipRow: View {
     let entry: ClipEntry
     let number: Int?
     let selected: Bool
+    let onClipboard: Bool
     let onChoose: () -> Void
     let onPin: () -> Void
     let onRemove: () -> Void
@@ -258,10 +260,16 @@ struct ClipRow: View {
                     .lineLimit(selected ? 6 : 2)
                     .foregroundStyle(.primary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Text(meta)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                HStack(spacing: 5) {
+                    if onClipboard {
+                        Circle().fill(Color.pluckYellow).frame(width: 7, height: 7)
+                        Text("On clipboard ·").fontWeight(.medium)
+                    }
+                    Text(meta)
+                }
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
             }
             trailing
         }
@@ -269,7 +277,12 @@ struct ClipRow: View {
         .padding(.vertical, 8)
         .background(
             RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .fill(selected ? Color.pluckYellow.opacity(0.22) : Color.clear)
+                .fill(onClipboard ? Color.pluckYellow.opacity(0.2) : Color.clear)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .fill(selected ? Color.primary.opacity(0.07) : Color.clear)
+                .allowsHitTesting(false)
         )
         .contentShape(Rectangle())
         .onTapGesture(perform: onChoose)

@@ -6,8 +6,20 @@ import PluckCore
 /// What the history panel shows and which row is selected.
 @MainActor
 final class HistoryPanelModel: ObservableObject {
-    @Published var query = "" { didSet { if query != oldValue { selectFirst() } } }
+    @Published var query = "" {
+        didSet {
+            guard query != oldValue else { return }
+            selectFirst()
+            // While searching, show which match Return will copy.
+            keyboardActive = !query.isEmpty
+        }
+    }
+    /// The row ↑↓ and Return act on. Only drawn once `keyboardActive` is true,
+    /// so it isn't mistaken for "what's on the clipboard".
     @Published var selectedID: UUID?
+    @Published private(set) var keyboardActive = false
+    /// What's on the clipboard now; the matching row is marked in yellow.
+    @Published private(set) var clipboardText: String?
     /// Bumped each time the panel opens, so the view can reset scroll and focus.
     @Published private(set) var openCount = 0
     /// Bumped to ask the list to scroll to the very top.
@@ -27,9 +39,13 @@ final class HistoryPanelModel: ObservableObject {
 
     func prepareForOpen() {
         query = ""
+        keyboardActive = false
+        clipboardText = NSPasteboard.general.string(forType: .string)
         selectFirst()
         openCount += 1
     }
+
+    func isOnClipboard(_ entry: ClipEntry) -> Bool { entry.text == clipboardText }
 
     func selectFirst() { selectedID = rows.first?.id }
 
@@ -37,8 +53,10 @@ final class HistoryPanelModel: ObservableObject {
         let rows = rows
         guard !rows.isEmpty else { return }
         let current = rows.firstIndex { $0.id == selectedID } ?? -1
-        let next = min(max(current + delta, 0), rows.count - 1)
+        // The first press just reveals the selection on the top row.
+        let next = keyboardActive ? min(max(current + delta, 0), rows.count - 1) : max(current, 0)
         selectedID = rows[next].id
+        keyboardActive = true
     }
 
     func chooseSelected() {
@@ -53,13 +71,11 @@ final class HistoryPanelModel: ObservableObject {
         onChoose(rows[number - 1])
     }
 
-    /// Pins or unpins. A newly pinned copy jumps to the Pinned section at the
-    /// top, so it's selected and the list scrolls up to show it.
+    /// Pins or unpins. A newly pinned copy moves to the Pinned section at the
+    /// top, so the list scrolls up to show it.
     func togglePin(_ entry: ClipEntry) {
         store.togglePin(entry)
-        guard !entry.pinned else { return }
-        selectedID = entry.id
-        scrollToTopCount += 1
+        if !entry.pinned { scrollToTopCount += 1 }
     }
 
     func remove(_ entry: ClipEntry) {
