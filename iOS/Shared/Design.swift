@@ -29,7 +29,7 @@ extension Color {
     /// Charcoal, for panels on ink.
     static let charcoal = Color(red: 0.165, green: 0.169, blue: 0.192)
     /// Header and poster blocks: yellow in light mode, black in dark mode.
-    static let band = dynamic(yellowUI, .black)
+    static let band = dynamic(yellowUI, nightUI)
     /// Text and marks on `band`: ink on yellow, yellow on black.
     static let onBand = dynamic(inkUI, yellowUI)
     /// Search fields and cards sitting on `band`.
@@ -42,7 +42,9 @@ extension Color {
     static let action = dynamic(inkUI, yellowUI)
     static let onAction = dynamic(yellowUI, inkUI)
     /// The history list: flat white by day, black by night (no grey cards).
-    static let flat = dynamic(.white, .black)
+    static let flat = dynamic(.white, nightUI)
+    /// Night: a soft near-black (pure black was too harsh).
+    static let nightUI = UIColor(red: 0.075, green: 0.078, blue: 0.094, alpha: 1)
 }
 
 /// Where a copy came from. Mac apps aren't installed here, so the name and

@@ -45,8 +45,9 @@ struct HistoryView: View {
             .padding(.horizontal, 16)
             .frame(height: 46)
             .background(Color.band)
-            searchField.padding(.horizontal, 12).padding(.top, 12)
-            kindFilters.padding(.horizontal, 12).padding(.top, 10).padding(.bottom, 8)
+            searchField.padding(.horizontal, 14).padding(.top, 12)
+            kindFilters.padding(.horizontal, 14).padding(.top, 10).padding(.bottom, 10)
+            Divider().opacity(0.6)
         }
     }
 
@@ -67,7 +68,7 @@ struct HistoryView: View {
             }
         }
         .padding(.horizontal, 12)
-        .frame(height: 38)
+        .frame(height: 34)
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.06)))
     }
 
@@ -116,7 +117,7 @@ struct HistoryView: View {
         let order = pinned + recent
         return ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 2) {
+                LazyVStack(alignment: .leading, spacing: 6) {
                     Color.clear.frame(height: 0).id(Self.topID)
                     if order.isEmpty {
                         emptyState
@@ -130,7 +131,8 @@ struct HistoryView: View {
                         ForEach(recent) { row($0, number: order.firstIndex(of: $0)) }
                     }
                 }
-                .padding(.horizontal, 8)
+                .padding(.horizontal, 12)
+                .padding(.top, 10)
                 .padding(.bottom, 8)
             }
             .onChange(of: model.selectedID) { _, id in
@@ -194,9 +196,9 @@ struct HistoryView: View {
     private func filterPill(_ title: String, on: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 12, weight: .heavy))
-                .foregroundStyle(on ? Color.onAction : Color.primary)
-                .padding(.horizontal, 11).frame(height: 24)
+                .font(.system(size: 11.5, weight: .heavy))
+                .foregroundStyle(on ? Color.onAction : Color.secondary)
+                .padding(.horizontal, 10).frame(height: 22)
                 .background(Capsule().fill(on ? Color.action : Color.primary.opacity(0.07)))
                 .contentShape(Capsule())
         }
@@ -344,10 +346,6 @@ struct ClipRow: View {
                     }
                     HStack(spacing: 5) {
                         if onClipboard { OnClipboardTag(inverted: selected) }
-                        if let url = appURL, entry.files == nil {
-                            Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
-                                .resizable().frame(width: 13, height: 13)
-                        }
                         Text(meta)
                     }
                     .font(.system(size: 11))
@@ -369,11 +367,16 @@ struct ClipRow: View {
             trailing
         }
         .padding(.horizontal, 10)
-        .padding(.vertical, 7)
-        // Selected is solid yellow, like a highlighter (the website's look).
+        .padding(.vertical, 9)
+        // Each copy is a card with a fine border; the selected one is solid
+        // yellow, like a highlighter (the website's look).
         .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(selected ? Color.pluckYellow : hovering ? Color.primary.opacity(0.06) : Color.clear)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(selected ? Color.pluckYellow : hovering ? Color.primary.opacity(0.05) : Color.flat)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(Color.primary.opacity(selected ? 0 : 0.13), lineWidth: 1)
         )
         .onHover { hovering = $0 }
         .help((onClipboard ? "On the clipboard now\n" : "")
@@ -407,7 +410,7 @@ struct ClipRow: View {
     /// The image, scaled to fit a short row (taller when selected), with a hairline border
     /// so white screenshots don't vanish into the panel.
     private func imagePreview(_ image: ClipImage) -> some View {
-        let maxHeight: CGFloat = selected ? 150 : 64
+        let maxHeight: CGFloat = selected ? 150 : 44
         return Group {
             if let thumb = thumbnail ?? store.cachedThumbnail(image) {
                 Image(nsImage: thumb)
@@ -431,7 +434,7 @@ struct ClipRow: View {
 
     /// What the copy is: a yellow tile (ink on the yellow selected row).
     private var kindIcon: some View {
-        KindTile(kind: entry.kind, size: 22, inverted: selected)
+        KindTile(kind: entry.kind, size: 20, inverted: selected)
     }
 
     /// Always the same width: buttons fade in on hover rather than being added,

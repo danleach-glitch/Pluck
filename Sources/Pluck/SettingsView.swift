@@ -24,7 +24,7 @@ extension Color {
     private static let charcoalNS = NSColor(red: 0.165, green: 0.169, blue: 0.192, alpha: 1)
     static let charcoal = Color(nsColor: charcoalNS)
     /// Header and poster blocks: yellow in light mode, black in dark mode.
-    static let band = dynamic(yellowNS, .black)
+    static let band = dynamic(yellowNS, nightNS)
     /// Text on `band`: ink on yellow, yellow on black.
     static let onBand = dynamic(inkNS, yellowNS)
     /// Pills on `band`: ink on yellow, charcoal on black.
@@ -33,7 +33,9 @@ extension Color {
     static let action = dynamic(inkNS, yellowNS)
     static let onAction = dynamic(yellowNS, inkNS)
     /// Flat surfaces (panel, Settings): white by day, black by night, no grey cards.
-    static let flat = dynamic(.white, .black)
+    static let flat = dynamic(.white, nightNS)
+    /// Night: a soft near-black (pure black was too harsh).
+    private static let nightNS = NSColor(red: 0.075, green: 0.078, blue: 0.094, alpha: 1)
 }
 
 /// What a copy is (text, link, image, files) as a yellow tile with an ink

@@ -19,14 +19,14 @@ struct SettingsScreen: View {
         NavigationStack {
             VStack(spacing: 0) {
             header
-            Form {
-                Group {
+            ScrollView {
+                VStack(spacing: 22) {
 
                 if let sync = store.sync {
                     SyncSection(sync: sync, syncEnabled: $syncEnabled)
                 }
 
-                Section {
+                SettingsGroup {
                     TileRow(symbol: "clock.arrow.circlepath", tint: .blue, title: "Remember") {
                         Picker("", selection: $historyLimit) {
                             ForEach(PhonePref.historyLimitChoices, id: \.self) { Text("\($0)").tag($0) }
@@ -48,7 +48,7 @@ struct SettingsScreen: View {
                     }
                 } header: { label("History") }
 
-                Section {
+                SettingsGroup {
                     let ready = KeyboardStatus.hasFullAccess
                     let added = ready || KeyboardStatus.isAdded
                     TileRow(symbol: "keyboard", tint: .pluckYellow, glyph: .onYellow, title: "Pluck keyboard",
@@ -68,11 +68,10 @@ struct SettingsScreen: View {
                             Text("Open Settings").frame(maxWidth: .infinity)
                         }
                         .buttonStyle(YellowButtonStyle())
-                        .listRowBackground(Color.flat)
                     }
                 } header: { label("Keyboard") }
 
-                Section {
+                SettingsGroup {
                     TileRow(symbol: "doc.on.clipboard", tint: .indigo, title: "Add to Pluck",
                             caption: "Tap Add to Pluck at the bottom of the list to save what you copied.") { EmptyView() }
                     TileRow(symbol: "square.and.arrow.up", tint: .blue, title: "Share sheet",
@@ -84,20 +83,22 @@ struct SettingsScreen: View {
                             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
                         }
                     }
+                    .buttonStyle(.plain)
                     .foregroundStyle(.primary)
                 } header: { label("Saving from other apps") }
 
-                Section {
+                SettingsGroup {
                     Button { showAbout = true } label: {
                         TileRow(symbol: "info", tint: .gray, title: "About Pluck", caption: versionText) {
                             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
                         }
                     }
+                    .buttonStyle(.plain)
                     .foregroundStyle(.primary)
                 }
 
                 if store.sync != nil {
-                    Section {
+                    SettingsGroup {
                         TileRow(symbol: "icloud.slash", tint: .red, title: "Delete from iCloud",
                                 caption: deleteError ?? "Turns sync off and deletes the synced history from iCloud for all your devices. Copies here stay.") {
                             Button("Delete…") { confirmDelete = true }.tint(.red)
@@ -105,10 +106,10 @@ struct SettingsScreen: View {
                     }
                 }
                 }
-                // Flat rows, like the history list: white by day, black by night.
-                .listRowBackground(Color.flat)
+                .padding(.horizontal, 18)
+                .padding(.top, 18)
+                .padding(.bottom, 30)
             }
-            .scrollContentBackground(.hidden)
             }
             .background(Color.flat)
             // No Done button: drag the sheet down to close it.
@@ -192,7 +193,7 @@ private struct SyncSection: View {
     @Binding var syncEnabled: Bool
 
     var body: some View {
-        Section {
+        SettingsGroup {
             TileRow(symbol: "icloud", tint: .blue, title: "Sync with iCloud", caption: statusText) {
                 Toggle("", isOn: $syncEnabled).labelsHidden().tint(.pluckYellow)
             }
@@ -261,5 +262,60 @@ struct TileRow<Trailing: View>: View {
             trailing()
         }
         .padding(.vertical, 2)
+        .contentShape(Rectangle())
+    }
+}
+
+/// A Settings section: a tag above, rows with dividers in a bordered card,
+/// optional small print below. Flat: no fill, just the border.
+struct SettingsGroup<Content: View, Header: View, Footer: View>: View {
+    @ViewBuilder let content: () -> Content
+    @ViewBuilder let header: () -> Header
+    @ViewBuilder let footer: () -> Footer
+
+    init(@ViewBuilder content: @escaping () -> Content,
+         @ViewBuilder header: @escaping () -> Header,
+         @ViewBuilder footer: @escaping () -> Footer) {
+        self.content = content; self.header = header; self.footer = footer
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            header().padding(.leading, 4)
+            _VariadicView.Tree(DividedRows()) { content() }
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(Color.primary.opacity(0.14), lineWidth: 1))
+            footer()
+                .font(.footnote).foregroundStyle(.secondary)
+                .padding(.horizontal, 4)
+        }
+    }
+}
+
+extension SettingsGroup where Header == EmptyView, Footer == EmptyView {
+    init(@ViewBuilder content: @escaping () -> Content) {
+        self.init(content: content, header: { EmptyView() }, footer: { EmptyView() })
+    }
+}
+
+extension SettingsGroup where Footer == EmptyView {
+    init(@ViewBuilder content: @escaping () -> Content, @ViewBuilder header: @escaping () -> Header) {
+        self.init(content: content, header: header, footer: { EmptyView() })
+    }
+}
+
+/// Lays rows out with a divider between each, indented past the icon tile.
+private struct DividedRows: _VariadicView_UnaryViewRoot {
+    func body(children: _VariadicView.Children) -> some View {
+        let last = children.last?.id
+        VStack(spacing: 0) {
+            ForEach(children) { child in
+                child
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if child.id != last { Divider().padding(.leading, 58) }
+            }
+        }
     }
 }

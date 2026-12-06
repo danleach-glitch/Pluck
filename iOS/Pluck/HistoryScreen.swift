@@ -33,7 +33,7 @@ struct HistoryScreen: View {
                     Section { syncPrompt }
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
-                        .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 0, trailing: 0))
+                        .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 0, trailing: 16))
                 }
 
                 let pinned = results.filter(\.pinned)
@@ -51,8 +51,7 @@ struct HistoryScreen: View {
                 }
                 Color.clear.frame(height: 70).listRowBackground(Color.clear).listRowSeparator(.hidden)
             }
-            .listStyle(.insetGrouped)
-            .listSectionSpacing(10)
+            .listStyle(.plain)
             // The first section sits close under the header.
             .contentMargins(.top, 2, for: .scrollContent)
             .scrollContentBackground(.hidden)
@@ -141,10 +140,10 @@ struct HistoryScreen: View {
                 // On solid yellow the text stays ink, day and night.
                 .environment(\.colorScheme, store.isOnClipboard(entry) ? .light : colorScheme)
         }
-        .buttonStyle(RowButtonStyle())
-        .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
-        // The copy on the clipboard is marked in solid Pluck yellow, like a highlighter.
-        .listRowBackground(store.isOnClipboard(entry) ? Color.pluckYellow : Color.flat)
+        .buttonStyle(RowButtonStyle(onClipboard: store.isOnClipboard(entry)))
+        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
         // Icons only (VoiceOver still reads the names). Explicit tints, or the
         // app's yellow accent would colour Delete.
         .swipeActions(edge: .trailing) {
@@ -424,10 +423,17 @@ struct SearchField: View {
 }
 
 /// Highlights a row while it's pressed, like a hovered row on the Mac.
+/// Each copy is a card with a fine border; the one on the clipboard is solid
+/// Pluck yellow, like a highlighter.
 private struct RowButtonStyle: ButtonStyle {
+    let onClipboard: Bool
     func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
         configuration.label
-            .background(configuration.isPressed ? Color.primary.opacity(0.07) : Color.clear)
+            .background(shape.fill(onClipboard ? Color.pluckYellow : Color.flat))
+            .overlay(shape.fill(Color.primary.opacity(configuration.isPressed ? 0.07 : 0)))
+            .overlay(shape.strokeBorder(Color.primary.opacity(onClipboard ? 0 : 0.14), lineWidth: 1))
+            .contentShape(.contextMenuPreview, shape)
     }
 }
 
