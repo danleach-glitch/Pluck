@@ -38,13 +38,21 @@ final class HistoryPanelModel: ObservableObject {
 
     init(store: PluckStore) { self.store = store }
 
-    var pinned: [ClipEntry] { store.history.search(query).filter(\.pinned) }
-    var recent: [ClipEntry] { store.history.search(query).filter { !$0.pinned } }
+    /// The type filter under the search (nil: all).
+    @Published var kind: ClipKind?
+    private var found: [ClipEntry] {
+        let all = store.history.search(query)
+        guard let kind else { return all }
+        return all.filter { $0.kind == kind }
+    }
+    var pinned: [ClipEntry] { found.filter(\.pinned) }
+    var recent: [ClipEntry] { found.filter { !$0.pinned } }
     /// Rows in on-screen order: pinned first, then recent.
     var rows: [ClipEntry] { pinned + recent }
 
     func prepareForOpen() {
         query = ""
+        kind = nil
         keyboardActive = false
         let pb = NSPasteboard.general
         clipboardText = pb.string(forType: .string)

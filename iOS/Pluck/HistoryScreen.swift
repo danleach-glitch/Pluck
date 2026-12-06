@@ -53,6 +53,8 @@ struct HistoryScreen: View {
             }
             .listStyle(.insetGrouped)
             .listSectionSpacing(10)
+            // The first section sits close under the header.
+            .contentMargins(.top, 2, for: .scrollContent)
             .scrollContentBackground(.hidden)
             // iPad: one readable column, not the full width of the screen.
             .frame(maxWidth: Layout.columnWidth)
@@ -108,11 +110,11 @@ struct HistoryScreen: View {
                 .accessibilityLabel("Settings")
             }
             SearchField(text: $query, focused: $searchFocused, fill: .onBandField)
-            kindFilters
+            kindFilters.padding(.top, 4)
         }
         .padding(.horizontal, 20)
         .padding(.top, 6)
-        .padding(.bottom, 16)
+        .padding(.bottom, 12)
         .frame(maxWidth: Layout.columnWidth)
         .frame(maxWidth: .infinity)
         .background(Color.band.ignoresSafeArea(edges: .top))

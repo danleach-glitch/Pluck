@@ -32,6 +32,35 @@ extension Color {
     /// Main buttons: ink with yellow text by day, yellow with ink text by night.
     static let action = dynamic(inkNS, yellowNS)
     static let onAction = dynamic(yellowNS, inkNS)
+    /// Flat surfaces (panel, Settings): white by day, black by night, no grey cards.
+    static let flat = dynamic(.white, .black)
+}
+
+/// What a copy is (text, link, image, files) as a yellow tile with an ink
+/// symbol; inverted (ink tile, yellow symbol) on a yellow row.
+struct KindTile: View {
+    let kind: ClipKind
+    var size: CGFloat = 22
+    var inverted = false
+
+    static func symbol(for kind: ClipKind) -> String {
+        switch kind {
+        case .text: "text.alignleft"
+        case .link: "link"
+        case .image: "photo"
+        case .files: "doc"
+        }
+    }
+
+    var body: some View {
+        Image(systemName: Self.symbol(for: kind))
+            .font(.system(size: size * 0.5, weight: .bold))
+            .foregroundStyle(inverted ? Color.pluckYellow : Color.pluckInk)
+            .frame(width: size, height: size)
+            .background(RoundedRectangle(cornerRadius: size * 0.27, style: .continuous)
+                .fill(inverted ? Color.pluckInk : Color.pluckYellow))
+            .accessibilityHidden(true)
+    }
 }
 
 /// "Pluck" set like the website: Black weight, tight tracking.
@@ -111,8 +140,8 @@ struct SettingsView: View {
             .padding(.horizontal, 24)
             .padding(.top, 24)
             .padding(.bottom, 18)
-            .background(Color.pluckInk)
-            .environment(\.colorScheme, .dark)
+            // Yellow by day, black by night, like iPhone's Settings.
+            .background(Color.band)
 
             VStack(alignment: .leading, spacing: 18) {
                 switch tab {
@@ -127,7 +156,7 @@ struct SettingsView: View {
             .padding(.bottom, 24)
         }
         .frame(width: Self.size.width, height: Self.size.height, alignment: .top)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(Color.flat)
         // Drag anywhere that isn't a control to move the window.
         .gesture(WindowDragGesture())
         .onAppear(perform: refresh)
@@ -220,16 +249,16 @@ struct SettingsView: View {
                         .font(.system(size: 11, weight: .bold))
                         .monospacedDigit()
                         .padding(.horizontal, 6).padding(.vertical, 1)
-                        .background(Capsule().fill(selected ? Color.pluckInk : Color.white.opacity(0.14)))
-                        .foregroundStyle(selected ? Color.pluckYellow : Color.white)
+                        .background(Capsule().fill(selected ? Color.onAction : Color.onBand.opacity(0.14)))
+                        .foregroundStyle(selected ? Color.action : Color.onBand)
                 }
             }
             .font(.system(size: 13, weight: .heavy))
-            .foregroundStyle(selected ? Color.pluckInk : Color.white.opacity(0.8))
+            .foregroundStyle(selected ? Color.onAction : Color.onBand)
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 9)
-            .background(Capsule().fill(selected ? Color.pluckYellow : Color.charcoal))
+            .background(Capsule().fill(selected ? Color.action : Color.onBand.opacity(0.12)))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -246,7 +275,7 @@ struct SettingsView: View {
                 Text("Settings")
                     .font(.system(size: 34, weight: .black))
                     .tracking(-1.6)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.onBand)
                 statusPill
             }
             Spacer()
@@ -374,10 +403,8 @@ struct SettingsView: View {
                 }
             }
             .frame(maxHeight: .infinity)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color.primary.opacity(0.045)))
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.07)))
+                .strokeBorder(Color.primary.opacity(0.12)))
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
     }
@@ -434,10 +461,6 @@ struct SettingsView: View {
             VStack(spacing: 0) {
                 _VariadicView.Tree(DividedLayout()) { content() }
             }
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color.primary.opacity(0.045)))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.07)))
         }
     }
 

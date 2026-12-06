@@ -24,7 +24,7 @@ struct HistoryView: View {
             footer
         }
         .frame(width: HistoryPanelController.size.width, height: HistoryPanelController.size.height)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(Color.flat)
         .onChange(of: model.openCount) { _, _ in searchFocused = true }
         .onAppear { searchFocused = true }
     }
@@ -45,7 +45,8 @@ struct HistoryView: View {
             .padding(.horizontal, 16)
             .frame(height: 46)
             .background(Color.band)
-            searchField.padding(12)
+            searchField.padding(.horizontal, 12).padding(.top, 12)
+            kindFilters.padding(.horizontal, 12).padding(.top, 10).padding(.bottom, 8)
         }
     }
 
@@ -153,9 +154,10 @@ struct HistoryView: View {
             Image(systemName: model.query.isEmpty ? "text.cursor" : "magnifyingglass")
                 .font(.system(size: 26, weight: .light))
                 .foregroundStyle(.tertiary)
-            Text(model.query.isEmpty ? "Nothing copied yet" : "No copies match “\(model.query)”")
+            Text(!model.query.isEmpty ? "No copies match “\(model.query)”"
+                 : model.kind.map { "No \(Self.filterName($0).lowercased()) yet" } ?? "Nothing copied yet")
                 .font(.system(size: 13, weight: .medium))
-            if model.query.isEmpty {
+            if model.query.isEmpty, model.kind == nil {
                 Text("Select some text in any app and it shows up here.")
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
@@ -163,6 +165,43 @@ struct HistoryView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 90)
+    }
+
+    // MARK: Type filters
+
+    static func filterName(_ kind: ClipKind) -> String {
+        switch kind {
+        case .text: "Text"
+        case .link: "Links"
+        case .image: "Images"
+        case .files: "Files"
+        }
+    }
+
+    /// All, Text, Links, Images, Files, as on iPhone.
+    private var kindFilters: some View {
+        HStack(spacing: 6) {
+            filterPill("All", on: model.kind == nil) { model.kind = nil }
+            ForEach([ClipKind.text, .link, .image, .files], id: \.self) { kind in
+                filterPill(Self.filterName(kind), on: model.kind == kind) {
+                    model.kind = model.kind == kind ? nil : kind
+                }
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func filterPill(_ title: String, on: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 12, weight: .heavy))
+                .foregroundStyle(on ? Color.onAction : Color.primary)
+                .padding(.horizontal, 11).frame(height: 24)
+                .background(Capsule().fill(on ? Color.action : Color.primary.opacity(0.07)))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     private func sectionLabel(_ text: String) -> some View {
@@ -390,30 +429,9 @@ struct ClipRow: View {
         .task(id: image.hash) { thumbnail = await store.thumbnail(image) }
     }
 
-    /// The kind of copy (link, text, image), or the file's own icon for a file copy.
+    /// What the copy is: a yellow tile (ink on the yellow selected row).
     private var kindIcon: some View {
-        Group {
-            if let file = entry.files?.first {
-                Image(nsImage: NSWorkspace.shared.icon(forFile: file)).resizable()
-            } else {
-                Image(systemName: Self.symbol(for: entry.kind))
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(selected ? Color.pluckYellow : Color.secondary)
-                    .frame(width: 22, height: 22)
-                    .background(RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(selected ? Color.pluckInk : Color.primary.opacity(0.07)))
-            }
-        }
-        .frame(width: 22, height: 22)
-    }
-
-    static func symbol(for kind: ClipKind) -> String {
-        switch kind {
-        case .link: "link"
-        case .image: "photo"
-        case .files: "doc"
-        case .text: "text.alignleft"
-        }
+        KindTile(kind: entry.kind, size: 22, inverted: selected)
     }
 
     /// Always the same width: buttons fade in on hover rather than being added,

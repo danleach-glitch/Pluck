@@ -94,8 +94,7 @@ struct SyncSettingsView: View {
     }
 
     private func card<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        // Flat, like the rest of Settings: no grey card.
         VStack(spacing: 0, content: content)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.primary.opacity(0.045)))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.primary.opacity(0.07)))
     }
 }
