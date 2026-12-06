@@ -4,6 +4,9 @@ import AppKit
 /// Skips items apps mark as concealed or transient (e.g. password managers).
 final class PasteboardMonitor {
     var onNewText: ((String) -> Void)?
+    /// While paused, copies are seen but not reported, so they don't
+    /// show up in history when Pluck is turned back on.
+    var isPaused = false
 
     private let pasteboard = NSPasteboard.general
     private var lastChangeCount: Int
@@ -29,6 +32,7 @@ final class PasteboardMonitor {
     private func check() {
         guard pasteboard.changeCount != lastChangeCount else { return }
         lastChangeCount = pasteboard.changeCount
+        guard !isPaused else { return }
         let types = Set(pasteboard.types ?? [])
         guard types.isDisjoint(with: Self.skippedTypes),
               let text = pasteboard.string(forType: .string) else { return }

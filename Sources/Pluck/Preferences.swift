@@ -3,6 +3,7 @@ import PluckCore
 
 /// UserDefaults keys and their defaults, shared by the app delegate and the Settings window.
 enum Pref {
+    static let enabled = "enabled"
     static let history = "history"
     static let autoCopy = "autoCopyEnabled"
     static let fallback = "copyFallbackEnabled"
@@ -13,7 +14,7 @@ enum Pref {
 
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
-            autoCopy: true, fallback: true, historyLimit: 25,
+            enabled: true, autoCopy: true, fallback: true, historyLimit: 25,
             excludedApps: AppExclusions.defaultBundleIDs,
         ])
     }

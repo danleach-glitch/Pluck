@@ -35,7 +35,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// Reads the Settings values into the running app. Called on launch and whenever defaults change.
     @objc private func applySettings() {
-        watcher.isEnabled = defaults.bool(forKey: Pref.autoCopy)
+        let on = defaults.bool(forKey: Pref.enabled)
+        watcher.isEnabled = on && defaults.bool(forKey: Pref.autoCopy)
+        monitor.isPaused = !on
+        statusItem?.button?.appearsDisabled = !on
         watcher.useCopyFallback = defaults.bool(forKey: Pref.fallback)
         watcher.exclusions = AppExclusions(bundleIDs: defaults.stringArray(forKey: Pref.excludedApps) ?? [])
         let limit = defaults.integer(forKey: Pref.historyLimit)
@@ -64,7 +67,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
 
-        if !AXIsProcessTrusted() {
+        if !defaults.bool(forKey: Pref.enabled) {
+            let off = NSMenuItem(title: "Pluck is off", action: nil, keyEquivalent: "")
+            off.isEnabled = false
+            menu.addItem(off)
+            menu.addItem(item("Turn Pluck On", #selector(toggleEnabled)))
+            menu.addItem(.separator())
+        } else if !AXIsProcessTrusted() {
             menu.addItem(item("⚠︎ Grant Accessibility Access…", #selector(requestAccessibility)))
             menu.addItem(.separator())
         }
@@ -92,13 +101,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         menu.addItem(.separator())
-        if let app = NSWorkspace.shared.frontmostApplication,
-           let id = app.bundleIdentifier, id != Bundle.main.bundleIdentifier {
-            let name = app.localizedName ?? id
-            let exclude = item("Don't Copy on Select in \(name)", #selector(toggleExclusion(_:)))
-            exclude.representedObject = id
-            exclude.state = watcher.exclusions.isExcluded(id) ? .on : .off
-            menu.addItem(exclude)
+        if defaults.bool(forKey: Pref.enabled) {
+            menu.addItem(disableMenuItem())
         }
         let clear = item("Clear History", #selector(clearHistoryFromMenu))
         clear.isEnabled = !history.items.isEmpty
@@ -109,6 +113,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(item("Settings…", #selector(showSettings), key: ","))
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Quit Pluck", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+    }
+
+    /// "Disable Pluck ▸" with Everywhere (turns Pluck off) and In <app you were using>.
+    private func disableMenuItem() -> NSMenuItem {
+        let parent = NSMenuItem(title: "Disable Pluck", action: nil, keyEquivalent: "")
+        let sub = NSMenu()
+        sub.addItem(item("Everywhere", #selector(toggleEnabled)))
+        if let app = NSWorkspace.shared.frontmostApplication,
+           let id = app.bundleIdentifier, id != Bundle.main.bundleIdentifier {
+            let inApp = item("In \(app.localizedName ?? id)", #selector(toggleExclusion(_:)))
+            inApp.representedObject = id
+            inApp.state = watcher.exclusions.isExcluded(id) ? .on : .off
+            if let url = app.bundleURL {
+                let icon = NSWorkspace.shared.icon(forFile: url.path)
+                icon.size = NSSize(width: 16, height: 16)
+                inApp.image = icon
+            }
+            sub.addItem(inApp)
+        }
+        parent.submenu = sub
+        return parent
+    }
+
+    @objc private func toggleEnabled() {
+        defaults.set(!defaults.bool(forKey: Pref.enabled), forKey: Pref.enabled) // applySettings picks it up
     }
 
     private func item(_ title: String, _ action: Selector, key: String = "") -> NSMenuItem {
