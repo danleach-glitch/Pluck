@@ -27,7 +27,7 @@ struct SettingsView: View {
     static let size = NSSize(width: 500, height: 690)  // no update row
     #endif
 
-    enum Tab: Hashable { case general, excluded }
+    enum Tab: Hashable { case general, excluded, sync }
 
     @AppStorage(Pref.enabled) private var enabled = true
     @AppStorage(Pref.autoCopy) private var autoCopy = true
@@ -62,6 +62,8 @@ struct SettingsView: View {
             switch tab {
             case .general: generalTab
             case .excluded: excludedTab
+            case .sync:
+                if let sync = store.sync { SyncSettingsView(store: store, sync: sync) }
             }
         }
         .padding(.horizontal, 24)
@@ -142,6 +144,9 @@ struct SettingsView: View {
         HStack(spacing: 4) {
             tabButton(.general, title: "General", symbol: "slider.horizontal.3", count: nil)
             tabButton(.excluded, title: "Excluded Apps", symbol: "hand.raised", count: visibleExcluded.count)
+            if store.sync != nil {
+                tabButton(.sync, title: "iCloud", symbol: "icloud", count: nil)
+            }
         }
         .padding(4)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.primary.opacity(0.06)))

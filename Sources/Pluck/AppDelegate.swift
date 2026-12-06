@@ -49,6 +49,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         monitor.onNewFiles = { [weak self] files in self?.store.record(files: files) }
         monitor.start()
 
+        // iCloud tells Pluck about changes from other devices with a silent push.
+        if store.sync != nil { NSApp.registerForRemoteNotifications() }
+
         AccessibilityAccess.showGuide = { [weak self] in self?.showAccessibilityGuide() }
         if !AXIsProcessTrusted() { AccessibilityAccess.requestAtLaunch() }
     }
@@ -64,7 +67,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem?.button?.appearsDisabled = !on
     }
 
-    @objc private func togglePanel() { panel.toggle() }
+    @objc private func togglePanel() {
+        store.sync?.fetchNow()
+        panel.toggle()
+    }
 
 
     // MARK: Windows

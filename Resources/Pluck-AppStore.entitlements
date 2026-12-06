@@ -9,5 +9,13 @@
     <key>com.apple.security.files.bookmarks.app-scope</key><true/>
     <key>com.apple.application-identifier</key><string>KZRA8PTJ5Z.com.danleach.Pluck</string>
     <key>com.apple.developer.team-identifier</key><string>KZRA8PTJ5Z</string>
+    <!-- iCloud sync (Settings → iCloud). The provisioning profile must include
+         iCloud (CloudKit), Push Notifications and this keychain group. -->
+    <key>com.apple.security.network.client</key><true/>
+    <key>com.apple.developer.icloud-services</key><array><string>CloudKit</string></array>
+    <key>com.apple.developer.icloud-container-identifiers</key><array><string>iCloud.com.danleach.Pluck</string></array>
+    <key>com.apple.developer.icloud-container-environment</key><string>Production</string>
+    <key>com.apple.developer.aps-environment</key><string>production</string>
+    <key>keychain-access-groups</key><array><string>KZRA8PTJ5Z.com.danleach.Pluck.shared</string></array>
 </dict>
 </plist>

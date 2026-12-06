@@ -4,7 +4,7 @@
 #
 # Needs, in ~/.pluck-release/appstore (APPSTORE_DIR to override):
 #   pluck-signing.keychain-db + keychain-password   the App Store certificates
-#   Pluck_Mac_App_Store.provisionprofile
+#   Pluck_Mac_App_Store.provisionprofile   with iCloud (CloudKit) and Push enabled
 #
 # Usage: scripts/build-appstore.sh [--upload]
 #   --upload sends the package to App Store Connect with the API key in
@@ -28,6 +28,12 @@ rm -rf "$OUT"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Pluck"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+# The profile must allow iCloud sync, or the app is killed at launch for
+# entitlements the profile doesn't grant.
+if ! security cms -D -i "$DIR/Pluck_Mac_App_Store.provisionprofile" | grep -q "com.apple.developer.icloud-services"; then
+  echo "The App Store profile has no iCloud. Regenerate it with iCloud (CloudKit) and Push (docs/ios-sync-setup.md)." >&2
+  exit 1
+fi
 cp "$DIR/Pluck_Mac_App_Store.provisionprofile" "$APP/Contents/embedded.provisionprofile"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Delete :SUFeedURL" -c "Delete :SUPublicEDKey" "$APP/Contents/Info.plist"

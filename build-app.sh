@@ -32,7 +32,17 @@ if [[ -n "$IDENTITY" ]]; then
   sign "$SPK/Autoupdate"
   sign "$SPK/Updater.app"
   sign "$APP/Contents/Frameworks/Sparkle.framework"
-  sign "$APP"
+  # iCloud sync needs a Developer ID provisioning profile with iCloud (CloudKit),
+  # Push and keychain sharing (docs/ios-sync-setup.md). Without one, Pluck
+  # builds without sync and Settings has no iCloud tab.
+  PROFILE="${PLUCK_DEVID_PROFILE:-$HOME/.pluck-release/Pluck_Developer_ID.provisionprofile}"
+  if [[ -f "$PROFILE" ]]; then
+    cp "$PROFILE" "$APP/Contents/embedded.provisionprofile"
+    sign --entitlements Resources/Pluck-DeveloperID.entitlements "$APP"
+  else
+    echo "note: no Developer ID provisioning profile at $PROFILE; building without iCloud sync" >&2
+    sign "$APP"
+  fi
 else
   echo "warning: no Developer ID certificate found; signing ad-hoc" >&2
   codesign --force --deep --sign - --identifier com.danleach.Pluck "$APP"
