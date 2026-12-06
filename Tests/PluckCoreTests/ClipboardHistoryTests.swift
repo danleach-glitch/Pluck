@@ -105,3 +105,20 @@ import Testing
         #expect(tip.count < 130)
     }
 }
+
+@Suite struct ClipboardHistoryExpiryTests {
+    @Test func removesOnlyOldUnpinned() {
+        let now = Date(timeIntervalSince1970: 100_000)
+        var h = ClipboardHistory(entries: [
+            ClipEntry(text: "new", date: now.addingTimeInterval(-60)),
+            ClipEntry(text: "old pinned", date: now.addingTimeInterval(-90_000), pinned: true),
+            ClipEntry(text: "old", date: now.addingTimeInterval(-90_000)),
+        ])
+        let cutoff = now.addingTimeInterval(-86_400)
+        let first = h.removeUnpinned(olderThan: cutoff)
+        #expect(first)
+        #expect(h.entries.map(\.text) == ["new", "old pinned"])
+        let second = h.removeUnpinned(olderThan: cutoff)
+        #expect(!second)
+    }
+}

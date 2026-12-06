@@ -74,6 +74,15 @@ public struct ClipboardHistory: Equatable, Sendable {
         entries.removeAll { !$0.pinned }
     }
 
+    /// Auto-delete: removes unpinned entries copied before `cutoff`.
+    /// Returns true if anything was removed.
+    @discardableResult
+    public mutating func removeUnpinned(olderThan cutoff: Date) -> Bool {
+        let before = entries.count
+        entries.removeAll { !$0.pinned && $0.date < cutoff }
+        return entries.count != before
+    }
+
     /// Entries whose text contains `query`, ignoring case. A blank query matches all.
     public func search(_ query: String) -> [ClipEntry] {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
