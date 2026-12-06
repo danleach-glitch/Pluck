@@ -160,6 +160,7 @@ struct HistoryView: View {
 
     private func row(_ entry: ClipEntry, number: Int?) -> some View {
         ClipRow(entry: entry,
+                store: store,
                 number: number.map { $0 + 1 },
                 selected: model.keyboardActive && model.selectedID == entry.id,
                 onClipboard: model.isOnClipboard(entry),
@@ -219,6 +220,7 @@ struct HistoryView: View {
 
 struct ClipRow: View {
     let entry: ClipEntry
+    let store: PluckStore
     let number: Int?
     let selected: Bool
     let onClipboard: Bool
@@ -227,6 +229,7 @@ struct ClipRow: View {
     let onRemove: () -> Void
 
     @State private var hovering = false
+    @State private var thumbnail: NSImage?
 
     private var appURL: URL? {
         entry.appBundleID.flatMap { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) }
@@ -239,7 +242,9 @@ struct ClipRow: View {
             parts.append(name.hasSuffix(".app") ? String(name.dropLast(4)) : name)
         }
         parts.append(Self.relative.localizedString(for: entry.date, relativeTo: Date()))
-        if entry.text.count > 140 {
+        if let image = entry.image {
+            parts.insert("Image \(image.dimensions)", at: 0)
+        } else if entry.text.count > 140 {
             parts.append("\(entry.text.count.formatted()) characters")
         }
         return parts.joined(separator: " · ")
@@ -256,11 +261,15 @@ struct ClipRow: View {
             HStack(alignment: .top, spacing: 10) {
                 appIcon
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(selected ? String(entry.text.prefix(600)) : ClipboardHistory.menuTitle(for: entry.text, maxLength: 160))
-                        .font(.system(size: 13))
-                        .lineLimit(selected ? 6 : 2)
-                        .foregroundStyle(.primary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if let image = entry.image {
+                        imagePreview(image)
+                    } else {
+                        Text(selected ? String(entry.text.prefix(600)) : ClipboardHistory.menuTitle(for: entry.text, maxLength: 160))
+                            .font(.system(size: 13))
+                            .lineLimit(selected ? 6 : 2)
+                            .foregroundStyle(.primary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                     HStack(spacing: 5) {
                         if onClipboard {
                             Circle().fill(Color.pluckYellow).frame(width: 7, height: 7)
@@ -284,7 +293,32 @@ struct ClipRow: View {
                 .fill(selected ? Color.primary.opacity(0.08) : Color.clear)
         )
         .onHover { hovering = $0 }
-        .help(ClipboardHistory.tooltip(for: entry.text))
+        .help(entry.image.map { "Image, \($0.dimensions)" } ?? ClipboardHistory.tooltip(for: entry.text))
+    }
+
+    /// The image, scaled to fit a short row (taller when selected), with a hairline border
+    /// so white screenshots don't vanish into the panel.
+    private func imagePreview(_ image: ClipImage) -> some View {
+        let maxHeight: CGFloat = selected ? 150 : 64
+        return Group {
+            if let thumb = thumbnail ?? store.cachedThumbnail(image) {
+                Image(nsImage: thumb)
+                    .resizable()
+                    .interpolation(.high)
+                    .aspectRatio(contentMode: .fit)
+                    .frame(maxHeight: min(maxHeight, CGFloat(image.height)))
+                    .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous)
+                        .strokeBorder(Color.primary.opacity(0.12), lineWidth: 1))
+            } else {
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .fill(Color.primary.opacity(0.06))
+                    .overlay(Image(systemName: "photo").foregroundStyle(.tertiary))
+                    .frame(width: 64, height: 44)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .task(id: image.hash) { thumbnail = await store.thumbnail(image) }
     }
 
     private var appIcon: some View {

@@ -1,6 +1,29 @@
 import Foundation
 
-/// One saved copy.
+/// A copied image. The pixels are saved separately (see `ImageFiles`); the
+/// history only keeps this description of them.
+public struct ClipImage: Codable, Equatable, Hashable, Sendable {
+    /// SHA-256 of the PNG data, in hex. Names the saved file and finds duplicates.
+    public var hash: String
+    public var width: Int
+    public var height: Int
+    public var byteCount: Int
+
+    public init(hash: String, width: Int, height: Int, byteCount: Int) {
+        self.hash = hash
+        self.width = width
+        self.height = height
+        self.byteCount = byteCount
+    }
+
+    /// "1,280 × 800"
+    public var dimensions: String {
+        let f = { (n: Int) in n.formatted(.number.locale(Locale(identifier: "en_US"))) }
+        return "\(f(width)) × \(f(height))"
+    }
+}
+
+/// One saved copy: text, or an image (then `text` is empty).
 public struct ClipEntry: Codable, Equatable, Identifiable, Sendable {
     public var id: UUID
     public var text: String
@@ -8,14 +31,19 @@ public struct ClipEntry: Codable, Equatable, Identifiable, Sendable {
     /// The app that was frontmost when the text was copied, if known.
     public var appBundleID: String?
     public var pinned: Bool
+    public var image: ClipImage?
 
-    public init(id: UUID = UUID(), text: String, date: Date, appBundleID: String? = nil, pinned: Bool = false) {
+    public init(id: UUID = UUID(), text: String, date: Date, appBundleID: String? = nil, pinned: Bool = false,
+                image: ClipImage? = nil) {
         self.id = id
         self.text = text
         self.date = date
         self.appBundleID = appBundleID
         self.pinned = pinned
+        self.image = image
     }
+
+    public var isImage: Bool { image != nil }
 }
 
 /// Saved copies, newest first, de-duplicated. `limit` caps unpinned entries;
@@ -46,9 +74,22 @@ public struct ClipboardHistory: Equatable, Sendable {
     @discardableResult
     public mutating func add(_ text: String, app: String? = nil, date: Date = Date()) -> Bool {
         guard !Self.isBlank(text) else { return false }
-        if entries.first?.text == text { return false }
-        var entry = ClipEntry(text: text, date: date, appBundleID: app)
-        if let i = entries.firstIndex(where: { $0.text == text }) {
+        return insert(ClipEntry(text: text, date: date, appBundleID: app)) { $0.image == nil && $0.text == text }
+    }
+
+    /// Adds an image at the top. The same image copied again moves to the top
+    /// (keeping its pin). Returns true if the history changed.
+    @discardableResult
+    public mutating func add(image: ClipImage, app: String? = nil, date: Date = Date()) -> Bool {
+        insert(ClipEntry(text: "", date: date, appBundleID: app, image: image)) { $0.image?.hash == image.hash }
+    }
+
+    /// Puts `new` on top, replacing an existing entry that `isSame` matches.
+    private mutating func insert(_ new: ClipEntry, isSame: (ClipEntry) -> Bool) -> Bool {
+        if let first = entries.first, isSame(first) { return false }
+        var entry = new
+        let app = new.appBundleID
+        if let i = entries.firstIndex(where: isSame) {
             entry.id = entries[i].id
             entry.pinned = entries[i].pinned
             entry.appBundleID = app ?? entries[i].appBundleID
@@ -83,12 +124,24 @@ public struct ClipboardHistory: Equatable, Sendable {
         return entries.count != before
     }
 
+    /// Hashes of every image the history still refers to. Saved image files
+    /// not in this set can be deleted.
+    public var imageHashes: Set<String> { Set(entries.compactMap(\.image?.hash)) }
+
     /// Entries whose text contains `query`, ignoring case. A blank query matches all.
+    /// Images match words like "image" or "img", so typing that lists them.
     public func search(_ query: String) -> [ClipEntry] {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { return entries }
-        return entries.filter { $0.text.localizedCaseInsensitiveContains(q) }
+        return entries.filter { entry in
+            if entry.image != nil {
+                return Self.imageWords.contains { $0.hasPrefix(q.lowercased()) }
+            }
+            return entry.text.localizedCaseInsensitiveContains(q)
+        }
     }
+
+    private static let imageWords = ["image", "img", "picture", "photo", "screenshot"]
 
     private mutating func trim() {
         var unpinnedSeen = 0

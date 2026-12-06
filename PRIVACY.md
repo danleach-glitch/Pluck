@@ -10,7 +10,7 @@ Nothing. Pluck has no accounts, no analytics, no crash reporting and no advertis
 
 ## What stays on your Mac
 
-- **Your copy history.** Saved encrypted (AES-256-GCM) in Pluck's own folder on your Mac. The encryption key is kept in your Keychain and never leaves your Mac. You can clear the history, or have older copies deleted automatically, in Settings.
+- **Your copy history**, including copied images. Saved encrypted (AES-256-GCM) in Pluck's own folder on your Mac. The encryption key is kept in your Keychain and never leaves your Mac. You can clear the history, or have older copies deleted automatically, in Settings.
 - **Your settings**, such as excluded apps, saved in Pluck's preferences on your Mac.
 
 ## What Pluck never reads or saves

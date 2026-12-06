@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- Images on the clipboard are saved too, such as screenshots, Copy Image in a browser or a selection in Preview. They show as thumbnails in the history; click one to put it back on the clipboard. Each image is encrypted in its own file and deleted when it leaves the history. Images over 40 MB aren't saved.
+
 ## [1.0.1] - 2026-12-06
 
 ### Added
