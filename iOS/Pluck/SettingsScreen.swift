@@ -13,6 +13,7 @@ struct SettingsScreen: View {
     @State private var confirmDelete = false
     @State private var deleteError: String?
     @State private var showOnboarding = false
+    @State private var showAbout = ProcessInfo.processInfo.arguments.contains("-PluckShowAbout")
 
     var body: some View {
         NavigationStack {
@@ -70,6 +71,15 @@ struct SettingsScreen: View {
                     .foregroundStyle(.primary)
                 } header: { label("Saving from other apps") }
 
+                Section {
+                    Button { showAbout = true } label: {
+                        TileRow(symbol: "info", tint: .gray, title: "About Pluck", caption: versionText) {
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                        }
+                    }
+                    .foregroundStyle(.primary)
+                }
+
                 if store.sync != nil {
                     Section {
                         TileRow(symbol: "icloud.slash", tint: .red, title: "Delete from iCloud",
@@ -100,6 +110,7 @@ struct SettingsScreen: View {
                     }
                 }
             }
+            .sheet(isPresented: $showAbout) { AboutScreen() }
             .fullScreenCover(isPresented: $showOnboarding) {
                 OnboardingScreen(store: store) { showOnboarding = false }
             }
