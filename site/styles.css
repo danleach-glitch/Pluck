@@ -91,7 +91,7 @@ section[id] { scroll-margin-top: 58px; }
    column alongside both. Every piece has its own cell, so nothing overlaps. */
 .stage-wrap { container-type: inline-size; }
 .stage {
-  display: grid; grid-template-columns: 1.75fr .5fr .82fr; align-items: center;
+  display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, .6fr) auto; align-items: center;
   grid-template-areas: "copy copy phone" "mac link phone";
   row-gap: clamp(28px, 3.5vw, 44px);
   font-size: clamp(10px, 1.2cqw, 15px);
@@ -155,7 +155,7 @@ section[id] { scroll-margin-top: 58px; }
 /* link: Mac → iCloud → iPhone */
 .s-link { padding: 0 2em; }
 .track { position: relative; height: 10em; }
-.line { position: absolute; left: 0; right: 0; top: 50%; border-top: .2em dashed rgba(27,28,34,.4); }
+.line { position: absolute; left: -2em; right: -2em; top: 50%; border-top: .2em dashed rgba(27,28,34,.4); }
 .cloud { position: absolute; z-index: 2; left: 50%; top: 50%; width: 4.4em; height: 4.4em; margin: -2.2em 0 0 -2.2em; border-radius: 50%; background: #fff; color: #7F95C2; display: grid; place-items: center; box-shadow: 0 .6em 1.4em rgba(27,28,34,.18); animation-name: cloudPulse; }
 .cloud svg { width: 2.5em; height: 2.5em; }
 .cloud-label { position: absolute; left: 50%; top: calc(50% + 2.9em); transform: translateX(-50%); white-space: nowrap; font-weight: 800; font-size: .95em; }
@@ -166,7 +166,7 @@ section[id] { scroll-margin-top: 58px; }
 /* iPhone */
 .s-phone { display: flex; justify-content: center; }
 .phone {
-  position: relative; width: 100%; max-width: 17em; aspect-ratio: 9 / 19.5;
+  position: relative; width: 17em; aspect-ratio: 9 / 19.5;
   display: flex; flex-direction: column;
   background: #F2F2F7; color: var(--ink);
   border: .6em solid var(--ink); border-radius: 3em;
@@ -207,17 +207,17 @@ section[id] { scroll-margin-top: 58px; }
 @container (max-width: 720px) {
   .stage { grid-template-columns: 1fr; grid-template-areas: "copy" "mac" "link" "phone"; row-gap: 0; font-size: clamp(10px, 2.3cqw, 15px); }
   .hero-copy { margin-bottom: 40px; }
+  .phone { width: 100%; max-width: 19em; }
   .s-phone { justify-content: center !important; }
   .s-link { padding: 2em 0; }
   .track { height: 9em; }
-  .line { left: 50%; right: auto; top: 0; bottom: 0; border-top: 0; border-left: .2em dashed rgba(27,28,34,.4); }
+  .line { left: 50%; right: auto; top: -2em; bottom: -2em; border-top: 0; border-left: .2em dashed rgba(27,28,34,.4); }
   .cloud-label { left: calc(50% + 3.2em); top: 50%; transform: translateY(-50%); }
   .tok-path { left: 50%; right: auto; top: 0; bottom: 0; width: 0; height: auto; animation-name: tokY; }
 }
 @container (max-width: 520px) {
   .stage { font-size: 3.5cqw; }
   .desk { grid-template-columns: 1fr; gap: 1.2em; padding: 1.2em 1.1em 1.4em; }
-  .phone { max-width: 19em; }
 }
 
 /* ============ NO ⌘C ============ */
