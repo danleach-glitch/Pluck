@@ -47,7 +47,7 @@ struct SyncSettingsView: View {
                         HStack(spacing: 6) {
                             Button("Cancel") { confirmDelete = false }
                             Button("Delete") { Task { await deleteFromICloud() } }
-                                .tint(.red).buttonStyle(.borderedProminent)
+                                .buttonStyle(PaperButtonStyle(destructive: true))
                         }
                     } else {
                         Button("Delete…") { confirmDelete = true }

@@ -41,6 +41,15 @@ struct HistoryView: View {
                 if let sync = store.sync, syncOn {
                     SyncStatusText(sync: sync, action: model.onOpenSyncSettings)
                 }
+                Button(action: model.onOpenSettings) {
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 13))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 24, height: 22)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(HoverButtonStyle())
+                .help("Settings (⌘,)")
             }
             .padding(.horizontal, 18)
             .padding(.top, 14)
@@ -204,12 +213,17 @@ struct HistoryView: View {
     // MARK: Footer
 
     private var footer: some View {
-        HStack(spacing: 12) {
-            HStack(spacing: 10) {
-                hint("↩", "Copy")
-                hint("⌘1–9", "Quick copy")
-                hint("⌘P", "Pin")
+        // Pluck on or off, then the ••• menu. (The shortcuts still work: ↩, ⌘1–9, ⌘P.)
+        HStack(spacing: 10) {
+            Toggle(isOn: Binding(get: { store.enabled }, set: { store.setEnabled($0) })) {
+                Text(store.enabled ? "Pluck is on" : "Pluck is off")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(store.enabled ? Color.primary : Color.secondary)
             }
+            .toggleStyle(.switch)
+            .controlSize(.mini)
+            .tint(Color.action)
+            .help(store.enabled ? "Turn Pluck off: nothing is copied or saved" : "Turn Pluck on")
             Spacer(minLength: 8)
             moreMenu
         }
@@ -218,28 +232,15 @@ struct HistoryView: View {
         .padding(.vertical, 8)
     }
 
-    private func hint(_ key: String, _ label: String) -> some View {
-        HStack(spacing: 4) {
-            Text(key)
-                .font(.system(size: 10.5, weight: .semibold))
-                .padding(.horizontal, 4).padding(.vertical, 1)
-                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color.paperLine, lineWidth: 1))
-            Text(label).font(.system(size: 11.5))
-        }
-        .foregroundStyle(.secondary)
-        .fixedSize()
-    }
-
-    /// Pause, per-app exclusion, Settings, About and Quit, in one place.
+    /// Per-app exclusion, Settings, About and Quit, in one place.
     private var moreMenu: some View {
         Menu {
-            Button(store.enabled ? "Pause Pluck" : "Resume Pluck") { store.setEnabled(!store.enabled) }
             if let app = store.targetApp, let id = app.bundleIdentifier {
                 Toggle("Don’t Save from \(app.localizedName ?? id)", isOn: Binding(
                     get: { store.exclusions.isExcluded(id) },
                     set: { _ in store.toggleExclusion(id) }))
+                Divider()
             }
-            Divider()
             Button("Settings…", action: model.onOpenSettings).keyboardShortcut(",")
             Button("About Pluck", action: model.onOpenAbout)
             Divider()

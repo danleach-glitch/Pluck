@@ -138,10 +138,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NotificationCenter.default.post(name: SettingsView.showTab, object: tab)
         }
         if settingsWindow == nil {
+            // As tall as the General tab, so there's no empty space under it.
+            let measure = NSHostingView(rootView: SettingsView(store: store, updates: updates, tab: .general))
+            let size = NSSize(width: SettingsView.size.width, height: ceil(measure.fittingSize.height))
             let view = SettingsView(store: store, updates: updates,
                                     close: { [weak self] in self?.settingsWindow?.orderOut(nil) },
-                                    tab: tab ?? .general)
-            let w = BorderlessCardWindow(content: view, size: SettingsView.size)
+                                    tab: tab ?? .general, height: size.height)
+            let w = BorderlessCardWindow(content: view, size: size)
             w.title = "Pluck Settings"
             settingsWindow = w
         }

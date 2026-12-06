@@ -153,7 +153,12 @@ struct SettingsView: View {
     @AppStorage(Pref.autoDeleteHours) private var autoDeleteHours = 0
     @State private var tab: Tab
 
-    init(store: PluckStore, updates: Updates? = nil, close: @escaping () -> Void = {}, tab: Tab = .general) {
+    /// The window's height: General's natural height, measured once (nil while measuring).
+    var height: CGFloat?
+
+    init(store: PluckStore, updates: Updates? = nil, close: @escaping () -> Void = {}, tab: Tab = .general,
+         height: CGFloat? = nil) {
+        self.height = height
         self.store = store
         self.updates = updates
         self.close = close
@@ -197,10 +202,11 @@ struct SettingsView: View {
             .padding(.top, 16)
             .padding(.bottom, 24)
         }
-        .frame(width: Self.size.width, height: Self.size.height, alignment: .top)
+        .frame(width: Self.size.width, height: height, alignment: .top)
         .background(Color.flat)
-        // Switches: ink by day, yellow at night.
+        // Switches: ink by day, yellow at night. Buttons: words in a hairline capsule.
         .tint(Color.action)
+        .buttonStyle(PaperButtonStyle())
         // Drag anywhere that isn't a control to move the window.
         .gesture(WindowDragGesture())
         .onAppear(perform: refresh)
@@ -304,12 +310,6 @@ struct SettingsView: View {
                 statusPill
             }
             Spacer()
-            Toggle("", isOn: $enabled)
-                .labelsHidden()
-                .toggleStyle(.switch)
-                .controlSize(.large)
-                .help(enabled ? "Turn Pluck off everywhere" : "Turn Pluck on")
-            Divider().frame(height: 24).padding(.horizontal, 4)
             closeButton
         }
     }
@@ -366,21 +366,24 @@ struct SettingsView: View {
 
             group("History") {
                 SettingRow(symbol: "clock.arrow.circlepath", tint: .blue, title: "Remember") {
-                    Picker("", selection: $historyLimit) {
-                        ForEach(Pref.historyLimitChoices, id: \.self) { Text("\($0)").tag($0) }
+                    HStack(spacing: 14) {
+                        ForEach(Pref.historyLimitChoices, id: \.self) { n in
+                            Button { historyLimit = n } label: {
+                                PaperFilterLabel(title: "\(n)", on: historyLimit == n, size: 13)
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
-                    .labelsHidden().pickerStyle(.segmented).frame(width: 180)
                 }
                 SettingRow(symbol: "timer", tint: .orange, title: "Delete copies",
                            caption: "Pinned copies are kept.") {
-                    Picker("", selection: $autoDeleteHours) {
-                        ForEach(Pref.autoDeleteChoices, id: \.hours) { Text($0.label).tag($0.hours) }
-                    }
-                    .labelsHidden().fixedSize()
+                    PaperMenu(selection: $autoDeleteHours,
+                              choices: Pref.autoDeleteChoices.map { ($0.hours, $0.label) })
                 }
                 SettingRow(symbol: "trash", tint: .red, title: "Clear history",
                            caption: (savedCount == 1 ? "1 copy" : "\(savedCount) copies") + " saved, encrypted on this Mac") {
                     Button("Clear…") { confirmClear = true }
+                        .buttonStyle(PaperButtonStyle(destructive: true))
                         .disabled(savedCount == 0)
                 }
             }
@@ -436,17 +439,8 @@ struct SettingsView: View {
 
     private var addButton: some View {
         Button { showPicker.toggle() } label: {
-            HStack(spacing: 6) {
-                Image(systemName: "plus").font(.system(size: 12, weight: .bold))
-                Text("Add App").font(.system(size: 13, weight: .semibold))
-            }
-            .foregroundStyle(Color.pluckInk)
-            .padding(.horizontal, 14)
-            .frame(height: 36)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.pluckYellow))
-            .contentShape(Rectangle())
+            Label("Add App", systemImage: "plus")
         }
-        .buttonStyle(.plain)
         .popover(isPresented: $showPicker, arrowEdge: .bottom) {
             AppPicker(excluded: Set(excluded),
                       toggle: { id in
@@ -541,8 +535,12 @@ struct SettingRow<Trailing: View>: View {
     @ViewBuilder let trailing: () -> Trailing
 
     var body: some View {
-        // Paper: no icon tile, just the words and the control.
-        HStack(spacing: 12) {
+        // Paper: a small grey line icon, the words, the control. No tiles.
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Image(systemName: symbol)
+                .font(.system(size: 13, weight: .regular))
+                .foregroundStyle(.secondary)
+                .frame(width: 18)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
                 if let caption {
@@ -673,3 +671,47 @@ struct UpdatesRow: View {
     }
 }
 #endif
+
+/// Paper buttons: a word in a hairline capsule (red words for destructive ones).
+struct PaperButtonStyle: ButtonStyle {
+    var destructive = false
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 12.5, weight: .semibold))
+            .foregroundStyle(destructive ? Color.red : Color.primary)
+            .padding(.horizontal, 12)
+            .frame(height: 26)
+            .background(Capsule().fill(Color.primary.opacity(configuration.isPressed ? 0.08 : 0)))
+            .overlay(Capsule().strokeBorder(Color.primary.opacity(0.18), lineWidth: 1))
+            .contentShape(Capsule())
+            .opacity(enabled ? 1 : 0.4)
+    }
+}
+
+/// A pop-up as plain words and a small chevron, not the system's bezel.
+struct PaperMenu<Value: Hashable>: View {
+    @Binding var selection: Value
+    let choices: [(Value, String)]
+
+    var body: some View {
+        Menu {
+            ForEach(choices, id: \.0) { value, label in
+                Button { selection = value } label: {
+                    if value == selection { Label(label, systemImage: "checkmark") } else { Text(label) }
+                }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(choices.first { $0.0 == selection }?.1 ?? "")
+                Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary)
+            }
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(Color.primary)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+    }
+}
