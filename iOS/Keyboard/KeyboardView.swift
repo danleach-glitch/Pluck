@@ -69,6 +69,37 @@ final class KeyboardModel: ObservableObject {
 
     private let haptic = UIImpactFeedbackGenerator(style: .light)
 
+    // MARK: Image thumbnails
+
+    /// Small thumbnails, made one at a time: a keyboard has little memory to spare.
+    private let thumbnails: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.countLimit = 40
+        return cache
+    }()
+    private var thumbnailQueue: Task<Void, Never>?
+
+    func cachedThumbnail(_ image: ClipImage) -> UIImage? {
+        thumbnails.object(forKey: image.hash as NSString)
+    }
+
+    func thumbnail(_ image: ClipImage) async -> UIImage? {
+        if let cached = cachedThumbnail(image) { return cached }
+        // Very large images would need too much memory to open here.
+        guard image.byteCount <= 12 * 1024 * 1024, let storage else { return nil }
+        let previous = thumbnailQueue
+        let job = Task.detached(priority: .userInitiated) { () -> UIImage? in
+            await previous?.value
+            guard let data = storage.loadImage(hash: image.hash),
+                  let cg = PhoneImage.thumbnail(data, maxPixels: 180) else { return nil }
+            return UIImage(cgImage: cg)
+        }
+        thumbnailQueue = Task { _ = await job.value }
+        let thumb = await job.value
+        if let thumb { thumbnails.setObject(thumb, forKey: image.hash as NSString) }
+        return thumb
+    }
+
     func use(_ entry: ClipEntry) {
         UIDevice.current.playInputClick()
         if let image = entry.image {
@@ -155,8 +186,12 @@ struct KeyboardView: View {
             if model.fullAccess {
                 Button(action: model.saveClipboard) {
                     Label("Save clipboard", systemImage: "plus")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(Color.onYellow)
+                        .padding(.horizontal, 13).frame(height: 32)
+                        .background(Capsule().fill(Color.pluckYellow))
                 }
-                .buttonStyle(PaperButtonStyle())
+                .buttonStyle(.plain)
             }
         }
         .frame(height: 30)
@@ -168,7 +203,7 @@ struct KeyboardView: View {
             ScrollView {
                 LazyVStack(spacing: 6) {
                     ForEach(model.shown) { entry in
-                        Button { model.use(entry) } label: { KeyboardClipRow(entry: entry) }
+                        Button { model.use(entry) } label: { KeyboardClipRow(model: model, entry: entry) }
                             .buttonStyle(KeyStyle())
                     }
                 }
@@ -268,7 +303,9 @@ private struct KeyStyle: ButtonStyle {
 }
 
 private struct KeyboardClipRow: View {
+    @ObservedObject var model: KeyboardModel
     let entry: ClipEntry
+    @State private var thumbnail: UIImage?
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -279,8 +316,18 @@ private struct KeyboardClipRow: View {
                 .padding(.top, 3)
             VStack(alignment: .leading, spacing: 2) {
                 if let image = entry.image {
-                    Label("Image \(image.dimensions)", systemImage: "photo")
-                        .font(.system(size: 15))
+                    if let thumb = thumbnail ?? model.cachedThumbnail(image) {
+                        Image(uiImage: thumb)
+                            .resizable()
+                            .aspectRatio(contentMode: .fit)
+                            .frame(maxWidth: 160, maxHeight: 56, alignment: .leading)
+                            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .strokeBorder(Color.primary.opacity(0.12), lineWidth: 1))
+                    } else {
+                        Label("Image \(image.dimensions)", systemImage: "photo")
+                            .font(.system(size: 15))
+                    }
                 } else {
                     Text(ClipboardHistory.menuTitle(for: entry.text, maxLength: 120))
                         .font(.system(size: 15))
@@ -295,7 +342,7 @@ private struct KeyboardClipRow: View {
                 Image(systemName: "pin.fill")
                     .font(.system(size: 11, weight: .semibold))
                     .rotationEffect(.degrees(45))
-                    .foregroundStyle(Color.paperDot)
+                    .foregroundStyle(Color.pluckYellow)
                     .padding(.top, 3)
                     .accessibilityLabel("Pinned")
             }
@@ -303,6 +350,9 @@ private struct KeyboardClipRow: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .task(id: entry.image?.hash) {
+            if let image = entry.image { thumbnail = await model.thumbnail(image) }
+        }
         .contentShape(Rectangle())
     }
 }
