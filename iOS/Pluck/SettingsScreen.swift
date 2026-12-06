@@ -49,12 +49,14 @@ struct SettingsScreen: View {
 
                 Section {
                     let ready = KeyboardStatus.hasFullAccess
+                    let added = ready || KeyboardStatus.isAdded
                     TileRow(symbol: "keyboard", tint: .pluckYellow, glyph: .onYellow, title: "Pluck keyboard",
-                            caption: "Type a copy into any app.") {
-                        pill(ready ? "Ready" : "Not set up", color: ready ? .green : .orange,
-                             symbol: ready ? "checkmark" : "exclamationmark")
+                            caption: ready || !added ? "Type a copy into any app."
+                                : "Turned on. Switch to it once in any app to finish.") {
+                        pill(ready ? "Ready" : added ? "On" : "Not set up", color: ready || added ? .green : .orange,
+                             symbol: ready || added ? "checkmark" : "exclamationmark")
                     }
-                    if !ready {
+                    if !added {
                         VStack(alignment: .leading, spacing: 6) {
                             step(1, "Open Settings, then Keyboards")
                             step(2, "Turn on Pluck")
@@ -121,7 +123,10 @@ struct SettingsScreen: View {
                 }
             }
             .sheet(isPresented: $showAbout) {
-                AboutScreen().presentationDragIndicator(.visible)
+                // Only as tall as it needs; drag up for the whole screen.
+                AboutScreen()
+                    .presentationDetents([.height(700), .large])
+                    .presentationDragIndicator(.visible)
             }
             .fullScreenCover(isPresented: $showOnboarding) {
                 OnboardingScreen(store: store) { showOnboarding = false }

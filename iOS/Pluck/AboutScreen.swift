@@ -47,11 +47,11 @@ struct AboutScreen: View {
         .background(Color.page)
     }
 
-    /// The poster card from the website: a big "Pluck." on yellow (black at night).
+    /// The poster card from the website: a big "Pluck" on yellow (black at night).
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top) {
-                Text("Pluck.")
+                Text("Pluck")
                     .font(.system(size: 72, weight: .black))
                     .tracking(-4.6)
                     .foregroundStyle(Color.onBand)

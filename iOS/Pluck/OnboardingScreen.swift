@@ -12,7 +12,7 @@ struct OnboardingScreen: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     @State private var page = Self.firstPage
-    @State private var keyboardReady = KeyboardStatus.hasFullAccess
+    @State private var keyboardReady = KeyboardStatus.hasFullAccess || KeyboardStatus.isAdded
 
     enum Page: Int, CaseIterable { case welcome, saving, sync, keyboard }
 
@@ -69,7 +69,7 @@ struct OnboardingScreen: View {
         #endif
         .onChange(of: scenePhase) { _, phase in
             // Back from the Settings app: did the keyboard get Full Access?
-            if phase == .active { keyboardReady = KeyboardStatus.hasFullAccess }
+            if phase == .active { keyboardReady = KeyboardStatus.hasFullAccess || KeyboardStatus.isAdded }
         }
     }
 

@@ -14,10 +14,10 @@ struct AboutView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // The poster card from the website: yellow (black at night), a big "Pluck."
+            // The poster card from the website: yellow (black at night), a big "Pluck"
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top) {
-                    Text("Pluck.")
+                    Text("Pluck")
                         .font(.system(size: 76, weight: .black))
                         .tracking(-4.8)
                         .foregroundStyle(Color.onBand)
