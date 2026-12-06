@@ -84,6 +84,14 @@ final class PluckStore: ObservableObject {
         save()
     }
 
+    /// Saves copied files (Finder copies and the like), unless they came from an excluded app.
+    func record(files: [URL]) {
+        let source = Self.externalFrontmostApp()?.bundleIdentifier ?? targetApp?.bundleIdentifier
+        guard !exclusions.isExcluded(source) else { return }
+        guard history.addFiles(files.map(\.path), app: source) else { return }
+        save()
+    }
+
     /// Saves a copied image, unless it came from an excluded app. Converting
     /// and hashing a big image takes a moment, so it's done off the main thread.
     func recordImage(_ raw: Data) {
@@ -135,7 +143,9 @@ final class PluckStore: ObservableObject {
         thumbnails.object(forKey: image.hash as NSString)
     }
 
-    /// Puts an entry back on the clipboard and moves it to the top.
+    /// Puts an entry back on the clipboard and moves it to the top. Files go back
+    /// the way Finder copies them: file URLs, so pasting in Finder copies the
+    /// files, plus their names as text for pasting into a text field.
     func copy(_ entry: ClipEntry) {
         let pb = NSPasteboard.general
         if let image = entry.image {
@@ -148,6 +158,12 @@ final class PluckStore: ObservableObject {
             clipboardImage = (pb.changeCount, image.hash)
             afterPasteboardWrite()
             history.add(image: image, app: entry.appBundleID)
+        } else if let files = entry.files, !files.isEmpty {
+            pb.clearContents()
+            pb.writeObjects(files.map { URL(fileURLWithPath: $0) as NSURL })
+            pb.setString(entry.text, forType: .string)
+            afterPasteboardWrite()
+            history.addFiles(files, app: entry.appBundleID)
         } else {
             pb.clearContents()
             pb.setString(entry.text, forType: .string)

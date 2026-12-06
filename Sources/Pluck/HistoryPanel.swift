@@ -21,6 +21,8 @@ final class HistoryPanelModel: ObservableObject {
     /// What's on the clipboard now; the matching row is marked in yellow.
     @Published private(set) var clipboardText: String?
     @Published private(set) var clipboardImageHash: String?
+    /// Paths of files on the clipboard now, if it holds files.
+    @Published private(set) var clipboardFiles: [String]?
     /// Bumped each time the panel opens, so the view can reset scroll and focus.
     @Published private(set) var openCount = 0
     /// Bumped to ask the list to scroll to the very top.
@@ -43,6 +45,7 @@ final class HistoryPanelModel: ObservableObject {
         keyboardActive = false
         let pb = NSPasteboard.general
         clipboardText = pb.string(forType: .string)
+        clipboardFiles = PasteboardMonitor.fileURLs(on: pb)?.map(\.path)
         clipboardImageHash = store.clipboardImage.flatMap { $0.changeCount == pb.changeCount ? $0.hash : nil }
         selectFirst()
         openCount += 1
@@ -50,7 +53,8 @@ final class HistoryPanelModel: ObservableObject {
 
     func isOnClipboard(_ entry: ClipEntry) -> Bool {
         if let image = entry.image { return image.hash == clipboardImageHash }
-        return entry.text == clipboardText
+        if let files = entry.files { return files == clipboardFiles }
+        return clipboardFiles == nil && entry.text == clipboardText
     }
 
     func selectFirst() { selectedID = rows.first?.id }
