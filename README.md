@@ -1,0 +1,26 @@
+# EasyCopy
+
+A macOS menu bar app that copies any text you select to the clipboard, and keeps a history of recent copies.
+
+## Use
+
+- Select text anywhere (drag, double-click a word, triple-click a line, or shift-click). It's on the clipboard.
+- Click the clipboard icon in the menu bar to see recent copies. Click one (or press 1–9 with the menu open) to put it back on the clipboard.
+- Normal ⌘C copies are recorded too. Items marked concealed (password managers) are skipped.
+
+Menu options: Copy on Select, ⌘C fallback for apps that don't expose their selection, Open at Login, Clear History.
+
+## Build
+
+```sh
+./build-app.sh            # creates dist/EasyCopy.app
+swift test                # runs the history tests
+```
+
+Move `dist/EasyCopy.app` to `/Applications` and open it. On first launch, allow it under **System Settings → Privacy & Security → Accessibility**. The build is ad-hoc signed, so after rebuilding you may need to remove and re-add it there.
+
+## How it works
+
+- `SelectionWatcher` listens for mouse-up after a drag or multi-click, then reads the focused element's selected text over the Accessibility API. If the app doesn't support that, it sends ⌘C (optional).
+- `PasteboardMonitor` polls the clipboard and adds new text to the history.
+- History (last 25, de-duplicated) is stored in `UserDefaults`.

@@ -1,0 +1,37 @@
+import AppKit
+
+/// Polls the general pasteboard and reports new plain-text contents.
+/// Skips items apps mark as concealed or transient (e.g. password managers).
+final class PasteboardMonitor {
+    var onNewText: ((String) -> Void)?
+
+    private let pasteboard = NSPasteboard.general
+    private var lastChangeCount: Int
+    private var timer: Timer?
+
+    private static let skippedTypes: Set<NSPasteboard.PasteboardType> = [
+        .init("org.nspasteboard.ConcealedType"),
+        .init("org.nspasteboard.TransientType"),
+        .init("com.agilebits.onepassword"),
+    ]
+
+    init() { lastChangeCount = pasteboard.changeCount }
+
+    func start() {
+        timer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: true) { [weak self] _ in
+            self?.check()
+        }
+    }
+
+    /// Call after EasyCopy writes to the pasteboard itself, so that write isn't re-reported.
+    func ignoreCurrent() { lastChangeCount = pasteboard.changeCount }
+
+    private func check() {
+        guard pasteboard.changeCount != lastChangeCount else { return }
+        lastChangeCount = pasteboard.changeCount
+        let types = Set(pasteboard.types ?? [])
+        guard types.isDisjoint(with: Self.skippedTypes),
+              let text = pasteboard.string(forType: .string) else { return }
+        onNewText?(text)
+    }
+}
