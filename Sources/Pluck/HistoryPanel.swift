@@ -31,6 +31,7 @@ final class HistoryPanelModel: ObservableObject {
     let store: PluckStore
     var onChoose: (ClipEntry) -> Void = { _ in }
     var onOpenSettings: () -> Void = {}
+    var onOpenSyncSettings: () -> Void = {}
     var onOpenAbout: () -> Void = {}
 
     init(store: PluckStore) { self.store = store }

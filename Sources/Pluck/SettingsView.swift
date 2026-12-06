@@ -28,6 +28,8 @@ struct SettingsView: View {
     #endif
 
     enum Tab: Hashable { case general, excluded, sync }
+    /// Posted with a `Tab` to switch the open Settings window to it.
+    static let showTab = Notification.Name("PluckSettingsShowTab")
 
     @AppStorage(Pref.enabled) private var enabled = true
     @AppStorage(Pref.autoCopy) private var autoCopy = true
@@ -59,6 +61,9 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 18) {
             header
             tabBar
+                .onReceive(NotificationCenter.default.publisher(for: Self.showTab)) { note in
+                    if let t = note.object as? Tab { tab = t }
+                }
 
             switch tab {
             case .general: generalTab

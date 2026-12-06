@@ -1,11 +1,13 @@
 import SwiftUI
 import PluckCore
+import PluckSync
 
 /// The menu bar panel: search, pinned and recent copies, and quick controls.
 struct HistoryView: View {
     @ObservedObject var model: HistoryPanelModel
     @ObservedObject private var store: PluckStore
     @FocusState private var searchFocused: Bool
+    @AppStorage(Pref.syncEnabled) private var syncOn = false
 
     init(model: HistoryPanelModel) {
         self.model = model
@@ -195,6 +197,9 @@ struct HistoryView: View {
                                : "Never copy on select in this app")
             }
             Spacer()
+            if let sync = store.sync, syncOn {
+                SyncStatusPill(sync: sync, action: model.onOpenSyncSettings)
+            }
             footerIcon("info.circle", help: "About Pluck", action: model.onOpenAbout)
             footerIcon("gearshape", help: "Settings (⌘,)", action: model.onOpenSettings)
             footerIcon("power", help: "Quit Pluck") { NSApp.terminate(nil) }
@@ -416,5 +421,36 @@ private struct HoverBackground<Content: View>: View {
                     .fill(Color.primary.opacity(pressed ? 0.14 : hovering ? 0.08 : 0))
             )
             .onHover { hovering = $0 }
+    }
+}
+
+/// iCloud sync at a glance in the panel's footer; click for the iCloud Sync tab.
+private struct SyncStatusPill: View {
+    @ObservedObject var sync: CloudSync
+    let action: () -> Void
+
+    var body: some View {
+        let (symbol, text, color) = look
+        Button(action: action) {
+            HStack(spacing: 5) {
+                Image(systemName: symbol).font(.system(size: 11, weight: .semibold)).foregroundStyle(color)
+                Text(text).font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 8).frame(height: 24)
+            .background(Capsule().fill(color.opacity(0.12)))
+        }
+        .buttonStyle(.plain)
+        .help("iCloud sync. Click for its settings.")
+    }
+
+    private var look: (String, String, Color) {
+        switch sync.status {
+        case .upToDate: ("checkmark.icloud.fill", "Synced", .green)
+        case .syncing, .starting, .off: ("arrow.triangle.2.circlepath.icloud", "Syncing", .blue)
+        case .noAccount: ("exclamationmark.icloud", "Sign in to iCloud", .orange)
+        case .waitingForKey, .keyMismatch: ("key.icloud", "Needs key", .orange)
+        case .failed: ("exclamationmark.icloud", "Sync paused", .orange)
+        case .unavailable: ("icloud.slash", "No iCloud", .secondary)
+        }
     }
 }

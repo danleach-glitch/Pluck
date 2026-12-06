@@ -37,6 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.panel.close()
         }
         panel.model.onOpenSettings = { [weak self] in self?.panel.close(); self?.showSettings() }
+        panel.model.onOpenSyncSettings = { [weak self] in self?.panel.close(); self?.showSettings(tab: .sync) }
         panel.model.onOpenAbout = { [weak self] in self?.panel.close(); self?.showAbout() }
 
         applySettings()
@@ -75,10 +76,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: Windows
 
-    private func showSettings() {
+    private func showSettings(tab: SettingsView.Tab? = nil) {
+        if let tab, settingsWindow != nil {
+            NotificationCenter.default.post(name: SettingsView.showTab, object: tab)
+        }
         if settingsWindow == nil {
             let view = SettingsView(store: store, updates: updates,
-                                    close: { [weak self] in self?.settingsWindow?.orderOut(nil) })
+                                    close: { [weak self] in self?.settingsWindow?.orderOut(nil) },
+                                    tab: tab ?? .general)
             let w = BorderlessCardWindow(content: view, size: SettingsView.size)
             w.title = "Pluck Settings"
             settingsWindow = w
