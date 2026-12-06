@@ -91,6 +91,8 @@ struct HistoryView: View {
 
     // MARK: List
 
+    private static let topID = "top"
+
     private var list: some View {
         let pinned = model.pinned
         let recent = model.recent
@@ -98,6 +100,7 @@ struct HistoryView: View {
         return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2) {
+                    Color.clear.frame(height: 0).id(Self.topID)
                     if order.isEmpty {
                         emptyState
                     }
@@ -117,8 +120,14 @@ struct HistoryView: View {
                 guard let id else { return }
                 withAnimation(.easeOut(duration: 0.1)) { proxy.scrollTo(id) }
             }
+            .onChange(of: model.scrollToTopCount) { _, _ in
+                // After the selection's own scroll, so the top wins.
+                DispatchQueue.main.async {
+                    withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(Self.topID, anchor: .top) }
+                }
+            }
             .onChange(of: model.openCount) { _, _ in
-                if let first = order.first { proxy.scrollTo(first.id, anchor: .top) }
+                proxy.scrollTo(Self.topID, anchor: .top)
             }
         }
     }
@@ -154,7 +163,7 @@ struct HistoryView: View {
                 number: number.map { $0 + 1 },
                 selected: model.selectedID == entry.id,
                 onChoose: { model.onChoose(entry) },
-                onPin: { store.togglePin(entry) },
+                onPin: { model.togglePin(entry) },
                 onRemove: { model.remove(entry) })
             .id(entry.id)
     }

@@ -10,6 +10,8 @@ final class HistoryPanelModel: ObservableObject {
     @Published var selectedID: UUID?
     /// Bumped each time the panel opens, so the view can reset scroll and focus.
     @Published private(set) var openCount = 0
+    /// Bumped to ask the list to scroll to the very top.
+    @Published private(set) var scrollToTopCount = 0
 
     let store: PluckStore
     var onChoose: (ClipEntry) -> Void = { _ in }
@@ -49,6 +51,15 @@ final class HistoryPanelModel: ObservableObject {
         let rows = rows
         guard (1...9).contains(number), number <= rows.count else { return }
         onChoose(rows[number - 1])
+    }
+
+    /// Pins or unpins. A newly pinned copy jumps to the Pinned section at the
+    /// top, so it's selected and the list scrolls up to show it.
+    func togglePin(_ entry: ClipEntry) {
+        store.togglePin(entry)
+        guard !entry.pinned else { return }
+        selectedID = entry.id
+        scrollToTopCount += 1
     }
 
     func remove(_ entry: ClipEntry) {
