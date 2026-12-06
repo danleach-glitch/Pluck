@@ -43,4 +43,17 @@ import Testing
         #expect(title.count == 10)
         #expect(title.hasSuffix("…"))
     }
+
+    @Test func tooltipKeepsShortTextWhole() {
+        #expect(ClipboardHistory.tooltip(for: "short text") == "short text")
+    }
+
+    @Test func tooltipTruncatesLongTextAndShowsLength() {
+        let long = String(repeating: "word ", count: 200) // 1,000 characters
+        let tip = ClipboardHistory.tooltip(for: long, maxLength: 100)
+        #expect(tip.hasPrefix(String(long.prefix(99))))
+        #expect(tip.contains("…"))
+        #expect(tip.hasSuffix("(1,000 characters)"))
+        #expect(tip.count < 130)
+    }
 }

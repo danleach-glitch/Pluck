@@ -71,7 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             item.keyEquivalentModifierMask = []
             item.target = self
             item.tag = index
-            item.toolTip = String(text.prefix(500))
+            item.toolTip = ClipboardHistory.tooltip(for: text)
             if index == 0 { item.state = .on }
             menu.addItem(item)
         }

@@ -38,4 +38,12 @@ public struct ClipboardHistory: Equatable, Sendable {
         guard collapsed.count > maxLength else { return collapsed }
         return String(collapsed.prefix(maxLength - 1)) + "…"
     }
+
+    /// Hover preview for a menu item. Long text is cut short so the tooltip
+    /// stays a few lines tall and doesn't run off the screen.
+    public static func tooltip(for text: String, maxLength: Int = 280) -> String {
+        guard text.count > maxLength else { return text }
+        let count = text.count.formatted(.number.locale(Locale(identifier: "en_US")))
+        return String(text.prefix(maxLength - 1)) + "…\n(\(count) characters)"
+    }
 }
