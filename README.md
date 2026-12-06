@@ -26,3 +26,10 @@ Move `dist/Pluck.app` to `/Applications` and open it. On first launch, allow it 
 - `SelectionWatcher` listens for mouse-up after a drag or multi-click, then reads the focused element's selected text over the Accessibility API. If the app doesn't support that, it sends ⌘C (optional).
 - `PasteboardMonitor` polls the clipboard and adds new text to the history.
 - History is stored as JSON in `UserDefaults` (`entries`); the size limit applies to unpinned copies.
+
+## Privacy and security
+
+- History is saved encrypted (AES-GCM) in `~/Library/Application Support/Pluck/history.sealed`, readable only by you (0600) and excluded from backups. The key is in your login Keychain and never leaves this Mac.
+- Settings → Delete copies can remove unpinned copies after 1 hour, 1 day, 7 or 30 days.
+- Never copied or saved: password fields, copies apps mark as concealed (password managers), and anything from an excluded app (copy on select or ⌘C).
+- The ⌘C fallback is only sent if the app you selected text in is still in front.
