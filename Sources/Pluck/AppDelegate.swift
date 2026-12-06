@@ -12,11 +12,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let defaults = UserDefaults.standard
     private var settingsWindow: NSWindow?
     private var aboutWindow: NSWindow?
-    private var updates: Updates!
+    private var guideWindow: NSWindow?
+    private var updates: Updates?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Pref.registerDefaults()
+        #if Sparkle
         updates = Updates()
+        #endif
         store = PluckStore()
         store.afterPasteboardWrite = { [monitor] in monitor.ignoreCurrent() }
 
@@ -44,7 +47,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         monitor.onNewText = { [weak self] text in self?.store.record(text) }
         monitor.start()
 
-        if !AXIsProcessTrusted() { requestAccessibility() }
+        AccessibilityAccess.showGuide = { [weak self] in self?.showAccessibilityGuide() }
+        if !AXIsProcessTrusted() { AccessibilityAccess.requestAtLaunch() }
     }
 
     /// Reads the Settings values into the watchers. Called on launch and whenever defaults change.
@@ -59,10 +63,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func togglePanel() { panel.toggle() }
 
-    private func requestAccessibility() {
-        let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
-        AXIsProcessTrustedWithOptions(options)
-    }
 
     // MARK: Windows
 
@@ -89,6 +89,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             aboutWindow = w
         }
         bringForward(aboutWindow)
+    }
+
+    private func showAccessibilityGuide() {
+        if guideWindow == nil {
+            let view = AccessibilityGuideView(store: store, close: { [weak self] in self?.guideWindow?.orderOut(nil) })
+            let w = BorderlessCardWindow(content: view, size: AccessibilityGuideView.size)
+            w.title = "Set Up Pluck"
+            w.center()
+            guideWindow = w
+        }
+        bringForward(guideWindow)
     }
 
     /// A menu bar app has to activate itself, or its window opens behind the frontmost app.

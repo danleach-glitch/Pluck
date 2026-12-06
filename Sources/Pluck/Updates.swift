@@ -1,3 +1,4 @@
+#if Sparkle
 import Combine
 import Sparkle
 
@@ -33,3 +34,10 @@ final class Updates: ObservableObject {
 
     func checkNow() { controller.checkForUpdates(nil) }
 }
+#else
+import Combine
+
+/// The App Store build has no updater of its own; the App Store updates it.
+@MainActor
+final class Updates: ObservableObject {}
+#endif

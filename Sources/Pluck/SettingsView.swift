@@ -201,7 +201,7 @@ struct SettingsView: View {
             pill("Off", color: .secondary, systemImage: "power")
         } else if !accessibilityAllowed {
             Button {
-                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+                AccessibilityAccess.request()
             } label: {
                 pill("Needs Accessibility access", color: .orange, systemImage: "exclamationmark.triangle.fill")
             }
@@ -268,7 +268,9 @@ struct SettingsView: View {
                     Toggle("", isOn: $openAtLogin).labelsHidden().toggleStyle(.switch)
                         .onChange(of: openAtLogin) { _, on in setOpenAtLogin(on) }
                 }
+                #if Sparkle
                 if let updates { UpdatesRow(updates: updates) }
+                #endif
             }
         }
         .disabled(!enabled)
@@ -544,6 +546,7 @@ struct SearchBox: View {
     }
 }
 
+#if Sparkle
 /// Opt-in update checks. Shown only in the real app (renders pass no updater).
 struct UpdatesRow: View {
     @ObservedObject var updates: Updates
@@ -559,3 +562,4 @@ struct UpdatesRow: View {
         }
     }
 }
+#endif
