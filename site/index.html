@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pluck: clipboard history for Mac, iPhone and iPad</title>
+<meta name="description" content="Select text on your Mac and it's copied. Every copy kept, encrypted, and synced end-to-end to your iPhone and iPad. Free, open source, no account.">
+<!--
+  App Store launch switch. Until the app is live, every [data-appstore] element
+  reads "Coming soon" and links to #download. On launch day, uncomment the tag
+  below with the real ID: main.js then turns every badge into
+  "Download on the App Store" pointing at the listing, and iOS Safari shows
+  Apple's Smart App Banner.
+  <meta name="apple-itunes-app" content="app-id=YOUR_APP_ID">
+-->
+<meta name="theme-color" content="#FFD84A">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png">
+<link rel="icon" type="image/png" sizes="256x256" href="assets/icon-256.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pluckapp.io/">
+<link rel="canonical" href="https://pluckapp.io/">
+<meta property="og:site_name" content="Pluck">
+<meta property="og:title" content="Pluck: select text, it's copied">
+<meta property="og:description" content="Clipboard history for Mac, iPhone and iPad. Encrypted, synced end-to-end through your own iCloud. Free and open source.">
+<meta property="og:image" content="https://pluckapp.io/assets/social-preview.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Pluck app icon with the words: Select text. It's copied.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Pluck: select text, it's copied">
+<meta name="twitter:description" content="Clipboard history for Mac, iPhone and iPad. Encrypted, synced end-to-end through your own iCloud. Free and open source.">
+<meta name="twitter:image" content="https://pluckapp.io/assets/social-preview.jpg">
+
+<link rel="stylesheet" href="styles.css">
+<script src="main.js" defer></script>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="apple" viewBox="0 0 384 512"><path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 1 1 6 0v3H9Z"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="cloud" viewBox="0 0 24 24"><path fill="currentColor" d="M7 19a5 5 0 0 1-.6-9.96A6.5 6.5 0 0 1 19 9.5a4.75 4.75 0 0 1-.25 9.5H7Z"/></symbol>
+  <symbol id="laptop" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M5 5.5h14v10H5zM2.5 18.5h19"/></symbol>
+  <symbol id="phone" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M10.5 18.5h3"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path fill="currentColor" d="M15 3l6 6-2 1-3.5 3.5.5 4.5-1.5 1.5-4-4L5 21l-1-1 5.5-5.5-4-4L7 9l4.5.5L15 6z"/></symbol>
+  <symbol id="github" viewBox="0 0 16 16"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></symbol>
+</svg>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top" aria-label="Pluck, back to top">
+      <img src="assets/icon-256.png" width="30" height="30" alt="">
+      <span>Pluck</span>
+    </a>
+    <nav aria-label="Sections">
+      <a href="#mac">Mac</a>
+      <a href="#iphone">iPhone</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="nav-cta" data-appstore href="#download"><svg aria-hidden="true"><use href="#apple"/></svg><span class="cta-label">Coming soon</span></a>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ============ HERO (yellow) ============ -->
+<section class="band yellow hero" id="top">
+  <div class="wrap stage-wrap">
+    <div class="stage anim">
+
+      <div class="hero-copy">
+        <h1 class="mega">Select.<br>It's copied.</h1>
+        <div class="hero-foot">
+          <p class="sub">Clipboard history for Mac, iPhone and iPad. Free.</p>
+          <a class="badge" data-appstore href="#download" aria-label="Coming soon to the App Store">
+            <svg class="badge-apple" aria-hidden="true"><use href="#apple"/></svg>
+            <span class="badge-text"><span class="badge-small">Coming soon to the</span><span class="badge-big">App Store</span></span>
+          </a>
+        </div>
+        <p class="sr-only">Animation: text selected on a Mac appears at the top of Pluck's menu bar history, travels encrypted through iCloud, and appears in Pluck on an iPhone.</p>
+      </div>
+
+      <div class="s-mac" aria-hidden="true">
+        <div class="menubar">
+          <svg class="mb-apple"><use href="#apple"/></svg>
+          <b>Notes</b><span>File</span><span>Edit</span>
+          <span class="mb-spacer"></span>
+          <span class="mb-pluck"><i></i><i></i><i></i></span>
+          <span>10:41</span>
+        </div>
+        <div class="desk">
+          <div class="win">
+            <div class="win-bar">
+              <span class="lights"><i></i><i></i><i></i></span>
+              <span class="win-title"><em class="t-name">Trail Notes</em><em class="t-copied"><svg><use href="#check"/></svg>Copied</em></span>
+            </div>
+            <div class="win-body">
+              <strong>Weekend hike</strong>
+              <p>Check before you go.</p>
+              <p><span class="sel"><span class="sel-hl"></span><span class="sel-txt">Trail closes at 4 pm</span><span class="cur-track"><span class="cur"></span></span></span></p>
+              <p>Sign in at the gate.</p>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="pn-head"><b class="wm">Pluck<i>.</i></b><span class="sync"><i></i>Synced</span></div>
+            <div class="pn-search">Search copies</div>
+            <div class="filters"><b>All</b><span>Text</span><span>Links</span><span>Images</span></div>
+            <div class="list">
+              <div class="row r-new"><span class="row-t">Trail closes at 4 pm<small><em class="oc">On clipboard</em>Notes · now</small></span></div>
+              <div class="shift">
+                <div class="row"><span class="row-t">git switch -c fix/menu<small>Terminal · 9 min</small></span></div>
+                <div class="row"><span class="row-t">Slides by Friday!<small>Mail · 22 min</small></span></div>
+                <div class="row"><span class="row-t">nps.gov/camping<small>Safari · 1 hr</small></span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="s-link" aria-hidden="true">
+        <div class="track">
+          <span class="line"></span>
+          <span class="cloud"><svg><use href="#cloud"/></svg></span>
+          <span class="cloud-label">Your iCloud</span>
+          <span class="tok-path"><span class="tok"><svg><use href="#lock"/></svg></span></span>
+        </div>
+      </div>
+
+      <div class="s-phone" aria-hidden="true">
+        <div class="phone">
+          <span class="island"></span>
+          <div class="ph-head"><b class="wm">Pluck<i>.</i></b><span class="sync"><i></i>Synced</span></div>
+          <div class="ph-search">Search copies</div>
+          <div class="filters ph-filters"><b>All</b><span>Text</span><span>Links</span><span>Images</span><span>Files</span></div>
+          <div class="list ph-list">
+            <div class="row r-new"><span class="row-t">Trail closes at 4 pm<small><em class="oc">On clipboard</em>Mac · now</small></span></div>
+            <div class="shift">
+              <div class="row"><span class="row-t">Meet at the north entrance<small>Messages · 1 hr</small></span></div>
+              <div class="row"><span class="row-t">brew install --cask pluck<small>Terminal · 2 hr</small></span></div>
+              <div class="row"><span class="row-t">Table for four, 7:30<small>Mail · 3 hr</small></span></div>
+              <div class="row"><span class="row-t">github.com/danleach-glitch/Pluck<small>Safari · 4 hr</small></span></div>
+              <div class="row"><span class="row-t">Wi-Fi: Larchwood-Guest<small>Notes · 1 day</small></span></div>
+              <div class="row"><span class="row-t">Thanks! See you Saturday<small>Messages · 1 day</small></span></div>
+              <div class="row"><span class="row-t">Order #48213 shipped<small>Mail · 2 days</small></span></div>
+              <div class="row"><span class="row-t">git switch -c fix/menu<small>Mac · 2 days</small></span></div>
+              <div class="row"><span class="row-t">Pick up oat milk<small>Reminders · 3 days</small></span></div>
+            </div>
+          </div>
+          <div class="ph-plus">+</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============ NO ⌘C (ink) ============ -->
+<section class="band ink statement" id="mac">
+  <div class="wrap">
+    <p class="tag">Mac</p>
+    <h2 class="mega">No ⌘C.</h2>
+    <p class="sub">Select text anywhere. It's on your clipboard.</p>
+    <ul class="chips">
+      <li>Off in any app</li>
+      <li>Pause anytime</li>
+      <li>Skips password fields</li>
+    </ul>
+  </div>
+  <figure class="breakout md anim" role="img" aria-label="Animation: selecting a phrase in Notes copies it, then it's at the top of Pluck's history in the menu bar">
+    <div class="md-screen" aria-hidden="true">
+      <div class="menubar">
+        <svg class="mb-apple"><use href="#apple"/></svg>
+        <b>Notes</b><span>File</span><span>Edit</span><span>View</span>
+        <span class="mb-spacer"></span>
+        <span class="mb-pluck"><i></i><i></i><i></i></span>
+        <span>Sat 6 Dec 10:41</span>
+      </div>
+      <div class="win md-win">
+        <div class="win-bar">
+          <span class="lights"><i></i><i></i><i></i></span>
+          <span class="win-title"><em class="t-name">Trail Notes</em><em class="t-copied"><svg><use href="#check"/></svg>Copied</em></span>
+        </div>
+        <div class="win-body">
+          <strong>Weekend hike</strong>
+          <p>Before you head out, check today's conditions.</p>
+          <p>After heavy rain <span class="sel"><span class="sel-hl"></span><span class="sel-txt">the north trail closes at 4 pm</span><span class="cur-track"><span class="cur"></span></span></span>,</p>
+          <p>and the ranger station asks hikers to sign</p>
+          <p>the logbook at the gate.</p>
+        </div>
+      </div>
+      <div class="md-say">
+        <span class="md-bar"></span>
+        <p class="md-c1">Select text anywhere.</p>
+        <p class="md-c2">It's already copied. No ⌘C.</p>
+        <p class="md-c3">Every copy, one click away.</p>
+      </div>
+      <div class="panel md-panel">
+        <div class="pn-head"><b class="wm">Pluck<i>.</i></b><span class="sync"><i></i>Synced</span></div>
+        <div class="pn-search">Search copies</div>
+        <div class="filters"><b>All</b><span>Text</span><span>Links</span><span>Images</span><span>Files</span></div>
+        <div class="list">
+          <div class="row r-new"><span class="row-t">the north trail closes at 4 pm<small><em class="oc">On clipboard</em>Notes · now</small></span></div>
+          <div class="shift">
+            <div class="row"><span class="row-t">Guest Wi-Fi: Larchwood-Guest<small>Notes · 1 day</small></span></div>
+            <div class="row"><span class="row-t">git switch -c fix/menu-spacing<small>Terminal · 9 min</small></span></div>
+            <div class="row"><span class="row-t">Thanks! I'll send the slides over<small>Mail · 22 min</small></span></div>
+            <div class="row"><span class="row-t">nps.gov/subjects/camping<small>Safari · 41 min</small></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </figure>
+</section>
+
+<!-- ============ BENTO (light grey) ============ -->
+<section class="band grey bento-band" aria-labelledby="bento-h">
+  <div class="wrap">
+    <h2 id="bento-h" class="big">Every copy.<br>One click.</h2>
+    <div class="bento">
+      <figure class="tile t-shot">
+        <img src="assets/mac-2-history.webp" loading="lazy" decoding="async" width="1440" height="720" alt="Pluck's history panel open from the Mac menu bar, with the phrase just selected in Notes on top and recent copies from Notes, Terminal, Mail and Safari">
+        <figcaption>Your history, in the menu bar.</figcaption>
+      </figure>
+      <div class="tile t-keys"><span class="huge">⌘1–9</span><p>Copy the first nine.</p></div>
+      <div class="tile t-pin"><svg><use href="#pin"/></svg><span class="tile-h">Pin it.</span><p>Favourites stay on top.</p></div>
+      <div class="tile t-kinds"><span class="tile-h stack">Text.<br>Images.<br>Files.</span></div>
+      <div class="tile t-search anim">
+        <span class="fake-search"><span class="fs-txt">wifi<span class="fs-cover"></span></span><span class="fs-caret"></span></span>
+        <span class="tile-h">Search it.</span>
+      </div>
+      <figure class="tile t-exclude">
+        <div class="xs" role="img" aria-label="Pluck settings listing excluded apps: Keychain Access, Messages, Passwords and Terminal">
+          <b class="xs-title">Settings</b>
+          <div class="xs-tabs"><span>General</span><b>Excluded apps · 4</b></div>
+          <p class="xs-note">Pluck never copies selected text in these apps.</p>
+          <div class="xs-row"><i style="background:#8E8E93">K</i>Keychain Access<span>Remove</span></div>
+          <div class="xs-row"><i style="background:#34C759">M</i>Messages<span>Remove</span></div>
+          <div class="xs-row"><i style="background:#0A84FF">P</i>Passwords<span>Remove</span></div>
+          <div class="xs-row"><i style="background:#1B1C22;border:1px solid #3A3B44">&gt;_</i>Terminal<span>Remove</span></div>
+        </div>
+        <figcaption>Off in the apps you choose.</figcaption>
+      </figure>
+      <div class="tile t-auto">
+        <span class="tile-h">Auto-delete.</span>
+        <span class="pills"><i>1 hour</i><i>1 day</i><i>7 days</i><i>30 days</i></span>
+      </div>
+      <div class="tile t-keep"><span class="huge">10–100</span><p>Copies kept. You pick.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ iPHONE STEPS (yellow, sticky phone) ============ -->
+<section class="band yellow steps-band" id="iphone" aria-labelledby="iphone-h">
+  <div class="wrap">
+    <p class="tag">iPhone &amp; iPad</p>
+    <h2 id="iphone-h" class="big">In your pocket.</h2>
+  </div>
+  <div class="wrap steps-grid">
+    <div class="sticky-phone" aria-hidden="true">
+      <div class="device">
+        <div class="screen on" data-screen="0"><img src="assets/phone-history.webp" loading="lazy" decoding="async" width="480" height="1044" alt=""></div>
+        <div class="screen" data-screen="1">
+          <video data-lazy data-step muted loop playsinline preload="none" width="330" height="716" poster="assets/phone-light-1.webp"><source data-src="assets/phone-light-1.mp4" type="video/mp4"></video>
+        </div>
+        <div class="screen" data-screen="2">
+          <video data-lazy data-step muted loop playsinline preload="none" width="330" height="716" poster="assets/phone-light-2.webp"><source data-src="assets/phone-light-2.mp4" type="video/mp4"></video>
+        </div>
+      </div>
+    </div>
+    <ol class="steps">
+      <li class="step on" data-step="0"><span class="step-n">01</span><h3>Tap +. Saved.</h3><p>Copy anything, open Pluck, tap the yellow +.</p></li>
+      <li class="step" data-step="1"><span class="step-n">02</span><h3>Share to Pluck.</h3><p>From any app's Share sheet.</p></li>
+      <li class="step" data-step="2"><span class="step-n">03</span><h3>On your Mac too.</h3><p>Turn on iCloud sync. Same history everywhere.</p></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ KEYBOARD (ink) ============ -->
+<section class="band ink kb-band" aria-labelledby="kb-h">
+  <div class="wrap kb-grid">
+    <div class="kb-copy">
+      <p class="tag">Pluck keyboard</p>
+      <h2 id="kb-h" class="big">Paste anywhere.</h2>
+      <p class="sub">Your copies, in any app's keyboard. Tap to type.</p>
+      <p class="fine"><svg><use href="#lock"/></svg>Full Access only lets it read your history. Nothing is sent. <a href="#faq-full-access">More</a></p>
+    </div>
+
+    <div class="kb-wrap">
+      <div class="kb-phone anim" role="img" aria-label="Animation: in a Messages chat, the Pluck keyboard lists copies. Tapping 'Gate B32, boarding 18:40' types it into the message field and sends it.">
+        <span class="island"></span>
+        <div class="kb-chat" aria-hidden="true">
+          <div class="kb-who"><span class="avatar">S</span><b>Sam</b></div>
+          <div class="bubbles">
+            <p class="bub them">Which gate are we?</p>
+            <p class="bub me b-new">Gate B32, boarding 18:40</p>
+          </div>
+        </div>
+        <div class="kb-field" aria-hidden="true">
+          <span class="ph">iMessage</span>
+          <span class="typed"><span class="typed-txt">Gate B32, boarding 18:40</span><span class="typed-cover"></span></span>
+          <span class="send">↑</span>
+        </div>
+        <div class="kb" aria-hidden="true">
+          <div class="kb-head"><b class="wm">Pluck<i>.</i></b><span class="kb-save">+ Save clipboard</span></div>
+          <div class="kb-row"><span>14 Larch Lane, Bristol BS3 4QT<small>Notes</small></span><svg class="kb-pin"><use href="#pin"/></svg></div>
+          <div class="kb-row kb-target"><span class="tap-flash"></span><span>Gate B32, boarding 18:40<small>Mail · 2 min</small></span><span class="finger"></span></div>
+          <div class="kb-row"><span>1Z 999 AA1 0123 4567 84<small>Safari · 1 hr</small></span></div>
+          <div class="kb-row"><span>maps.apple.com/?q=Bristol+Airport<small>Maps · 3 hr</small></span></div>
+          <div class="kb-bar"><span class="globe">🌐</span><span class="kb-space"></span><span class="kb-ret">return</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FREE (yellow, marquee) ============ -->
+<section class="band yellow free" aria-labelledby="free-h">
+  <div class="wrap">
+    <h2 id="free-h" class="mega">Free.</h2>
+  </div>
+  <div class="marquee anim" aria-hidden="true">
+    <div class="marquee-track">
+      <span>No account</span><span>No ads</span><span>No tracking</span><span>No sign-up</span><span>Open source</span>
+      <span>No account</span><span>No ads</span><span>No tracking</span><span>No sign-up</span><span>Open source</span>
+    </div>
+  </div>
+  <div class="wrap">
+    <p class="sub">No account, no ads, no tracking. MIT licensed. <a href="https://github.com/danleach-glitch/Pluck" class="gh"><svg><use href="#github"/></svg>Read the code</a></p>
+  </div>
+</section>
+
+<!-- ============ PRIVACY (charcoal) ============ -->
+<section class="band charcoal privacy" id="privacy" aria-labelledby="privacy-h">
+  <div class="wrap">
+    <p class="tag">Privacy</p>
+    <h2 id="privacy-h" class="big">Sealed.<br>Even from Apple.</h2>
+    <p class="sub">Encrypted on your device before it syncs.</p>
+
+    <div class="flow anim" role="img" aria-label="A copy is sealed on your Mac, stored in your iCloud, and unsealed on your iPhone">
+      <div class="flow-node"><span class="flow-ic"><svg><use href="#laptop"/></svg></span><b>Your Mac</b><small>Seals it</small></div>
+      <div class="flow-node"><span class="flow-ic"><svg><use href="#cloud"/></svg></span><b>Your iCloud</b><small>Can't read it</small></div>
+      <div class="flow-node"><span class="flow-ic"><svg><use href="#phone"/></svg></span><b>Your iPhone</b><small>Unseals it</small></div>
+      <div class="flow-track" aria-hidden="true"><span class="flow-path"><span class="flow-tok"><svg><use href="#lock"/></svg></span></span></div>
+    </div>
+
+    <div class="facts">
+      <div class="fact"><span class="fact-big">AES-GCM</span><span>On your device. Key in your Keychain.</span></div>
+      <div class="fact"><span class="fact-big">End-to-end</span><span>iCloud sync. Off until you turn it on.</span></div>
+      <div class="fact"><span class="fact-big">No server</span><span>Nothing goes through Pluck.</span></div>
+      <div class="fact"><span class="fact-big">No data</span><span>"Data Not Collected" on the App Store.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FAQ (light grey) ============ -->
+<section class="band grey faq" id="faq" aria-labelledby="faq-h">
+  <div class="wrap faq-grid">
+    <h2 id="faq-h" class="big">Questions.</h2>
+    <div class="faq-list">
+      <details>
+        <summary>Is it really free?</summary>
+        <p>Yes. No price, no subscription, no ads, no account. It's open source under the MIT licence, so you can read every line on <a href="https://github.com/danleach-glitch/Pluck">GitHub</a>.</p>
+      </details>
+      <details id="faq-full-access">
+        <summary>What does Full Access mean for the keyboard?</summary>
+        <p>iOS asks for Full Access before a keyboard can read anything outside itself. The Pluck keyboard needs it only to read Pluck's own history so it can show your copies. It doesn't send anything anywhere.</p>
+      </details>
+      <details>
+        <summary>Does Apple see my copies?</summary>
+        <p>No. Sync is off until you turn it on. When it's on, each copy is encrypted on your device with a key only your devices have (kept in iCloud Keychain) before it goes to iCloud. iCloud stores it but can't read it. There's no Pluck server in between. Copied files stay on the Mac.</p>
+      </details>
+      <details>
+        <summary>What about passwords?</summary>
+        <p>Pluck never reads password fields, and never saves copies that password managers mark as private. Password managers are excluded from the start, and you can turn Pluck off in any other app, or pause it everywhere with one switch.</p>
+        <p>Worth knowing: anything on the macOS clipboard can be read by other apps, and Universal Clipboard may share it with your other devices. Exclude apps or pause Pluck when you work with sensitive text.</p>
+      </details>
+      <details>
+        <summary>How is my history stored?</summary>
+        <p>Encrypted at rest with AES-GCM. The key is random and kept in your Keychain. Each image is encrypted in its own file and deleted when it leaves your history.</p>
+      </details>
+      <details>
+        <summary>What gets saved?</summary>
+        <p>Text you select or copy, images (screenshots, Copy Image, a selection in Preview) and copied files. For files, Pluck saves where they are, not the files themselves. Keep 10, 25, 50 or 100 copies, and optionally delete older ones after an hour, a day, 7 days or 30 days. Pinned copies stay until you unpin them.</p>
+      </details>
+      <details>
+        <summary>What are the keyboard shortcuts on the Mac?</summary>
+        <p>Click Pluck in the menu bar, then type to search. ↑ ↓ and Return copy the selected item; ⌘1 to ⌘9 copy one of the first nine; Esc closes.</p>
+      </details>
+      <details>
+        <summary>How do I save copies on iPhone?</summary>
+        <p>Copy something, open Pluck and tap the yellow +. Or tap Share in any app, then Save to Pluck. Tap any copy in Pluck to put it back on your clipboard.</p>
+      </details>
+      <details>
+        <summary>Why does the Mac app need Accessibility access?</summary>
+        <p>To read the text you select. Pluck uses that access for nothing else. The first launch walks you through turning it on; it takes about 30 seconds.</p>
+      </details>
+      <details>
+        <summary>What do I need?</summary>
+        <p>macOS 15 or later, and iOS or iPadOS 17 or later. One download covers Mac, iPhone and iPad. On the Mac you can also install with Homebrew: <code>brew install --cask danleach-glitch/tap/pluck</code></p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FINAL CTA (yellow) ============ -->
+<section class="band yellow final" id="download" aria-labelledby="final-h">
+  <div class="wrap">
+    <h2 id="final-h" class="mega">Get Pluck.</h2>
+    <div class="final-row">
+      <a class="badge" data-appstore href="#download" aria-label="Coming soon to the App Store">
+        <svg class="badge-apple" aria-hidden="true"><use href="#apple"/></svg>
+        <span class="badge-text"><span class="badge-small">Coming soon to the</span><span class="badge-big">App Store</span></span>
+      </a>
+      <p class="sub">Mac, iPhone and iPad. One download.</p>
+    </div>
+    <p class="brew">On the Mac today: <code>brew install --cask danleach-glitch/tap/pluck</code> or <a href="https://github.com/danleach-glitch/Pluck/releases/latest">download from GitHub</a>.</p>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-inner">
+    <div class="brand"><img src="assets/icon-256.png" width="24" height="24" alt="" loading="lazy"><span>Pluck</span></div>
+    <nav aria-label="Footer">
+      <a href="https://github.com/danleach-glitch/Pluck">GitHub</a>
+      <a href="https://github.com/danleach-glitch/Pluck/blob/main/PRIVACY.md">Privacy Policy</a>
+      <a href="https://github.com/danleach-glitch/Pluck/issues">Feedback</a>
+    </nav>
+    <p>© 2026 Dan Leach. Apple, the Apple logo, iPhone, iPad and Mac are trademarks of Apple Inc. App Store is a service mark of Apple Inc.</p>
+  </div>
+</footer>
+
+</body>
+</html>
