@@ -244,6 +244,42 @@ section[id] { scroll-margin-top: 58px; }
 }
 .breakout video { width: 100%; }
 
+/* Mac demo (12s): select a phrase in Notes, it's copied, it's on top in Pluck. */
+.md { --t: 12s; --still: .8; container-type: inline-size; }
+.md-screen {
+  position: relative; aspect-ratio: 2 / 1; font-size: 1.45cqw; color: #fff; overflow: hidden;
+  background: linear-gradient(135deg, #353A63 0%, #644B73 55%, #B37658 100%);
+}
+.md .menubar { font-size: .95em; }
+.md-win { position: absolute; left: 4%; top: 13%; width: 46%; }
+.md-win .win-body { padding: 1.2em 1.4em 2.4em; font-size: 1.05em; }
+.md-say { position: absolute; left: 4%; top: 72%; width: 58%; }
+.md-bar { display: block; width: 2.2em; height: .3em; border-radius: 1em; background: var(--yellow); margin-bottom: .9em; }
+.md-say p { position: absolute; margin: 0; white-space: nowrap; font-size: 2.3em; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; opacity: 0; }
+.md-c1 { animation-name: mdC1; } .md-c2 { animation-name: mdC2; } .md-c3 { animation-name: mdC3; }
+.md-panel { position: absolute; right: 2%; top: 7.5%; width: 23em; font-size: 1em; animation-name: mdPanel; }
+.md-panel .list { --rh: 3.4em; height: calc(var(--rh) * 5); }
+.md .sel-hl { animation-name: mdHl; }
+.md .cur-track { animation-name: mdCurMove; }
+.md .cur { animation-name: mdCurFade; }
+.md .t-name { animation-name: mdTName; }
+.md .t-copied { animation-name: mdTCopied; }
+.md .r-new { animation-name: mdRNew; }
+.md .shift { animation-name: mdShift; }
+.md .mb-pluck::before { animation: mdMbOn var(--t) ease-in-out infinite both; animation-play-state: inherit; }
+@keyframes mdHl { 0%, 8% { transform: scaleX(0); opacity: 1; } 22%, 92% { transform: scaleX(1); opacity: 1; } 97%, 100% { transform: scaleX(1); opacity: 0; } }
+@keyframes mdCurMove { 0%, 8% { transform: translateX(0); } 22%, 100% { transform: translateX(100%); } }
+@keyframes mdCurFade { 0% { opacity: 0; } 5%, 23% { opacity: 1; } 27%, 100% { opacity: 0; } }
+@keyframes mdTName { 0%, 26% { opacity: 1; } 28%, 42% { opacity: 0; } 45%, 100% { opacity: 1; } }
+@keyframes mdTCopied { 0%, 26% { opacity: 0; transform: translateY(.4em); } 28%, 42% { opacity: 1; transform: none; } 45%, 100% { opacity: 0; transform: translateY(-.4em); } }
+@keyframes mdC1 { 0%, 1% { opacity: 0; transform: translateY(.4em); } 4%, 28% { opacity: 1; transform: none; } 31%, 100% { opacity: 0; transform: translateY(-.4em); } }
+@keyframes mdC2 { 0%, 30% { opacity: 0; transform: translateY(.4em); } 33%, 55% { opacity: 1; transform: none; } 58%, 100% { opacity: 0; transform: translateY(-.4em); } }
+@keyframes mdC3 { 0%, 57% { opacity: 0; transform: translateY(.4em); } 60%, 95% { opacity: 1; transform: none; } 98%, 100% { opacity: 0; transform: translateY(-.4em); } }
+@keyframes mdMbOn { 0%, 52% { opacity: 0; } 54%, 94% { opacity: 1; } 97%, 100% { opacity: 0; } }
+@keyframes mdPanel { 0%, 53% { opacity: 0; transform: translateY(-.8em); } 57%, 94% { opacity: 1; transform: none; } 98%, 100% { opacity: 0; transform: translateY(-.8em); } }
+@keyframes mdRNew { 0%, 60% { opacity: 0; transform: scale(.94); } 65%, 94% { opacity: 1; transform: none; } 98%, 100% { opacity: 0; transform: none; } }
+@keyframes mdShift { 0%, 60% { transform: translateY(0); } 65%, 96% { transform: translateY(var(--rh)); } 99%, 100% { transform: translateY(0); } }
+
 /* ============ BENTO ============ */
 .bento-band { padding-top: calc(var(--pad) + clamp(80px, 12vw, 180px)); }
 .bento {
@@ -271,7 +307,14 @@ section[id] { scroll-margin-top: 58px; }
 .t-kinds .stack { font-size: clamp(1.9rem, 3vw, 2.8rem); }
 .t-search { grid-area: search; background: #fff; gap: 18px; --t: 5s; --still: .6; }
 .t-exclude { grid-area: excl; background: var(--charcoal); padding: 0; justify-content: flex-start; }
-.t-exclude img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.xs { padding: 22px 22px 70px; color: #F2F2F5; font-size: .95rem; }
+.xs-title { display: block; font-size: 1.9em; font-weight: 900; letter-spacing: -.04em; }
+.xs-tabs { display: flex; gap: 16px; margin: 10px 0 0; padding-bottom: 9px; border-bottom: 1px solid #34353C; color: #8E8E96; font-size: .9em; }
+.xs-tabs b { color: var(--yellow); }
+.xs-note { margin: 12px 0 6px; color: #8E8E96; font-size: .85em; }
+.xs-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid #34353C; font-size: .92em; }
+.xs-row i { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: .7em; color: #fff; flex: none; }
+.xs-row span { margin-left: auto; color: #8E8E96; font-size: .85em; }
 .t-auto { grid-area: auto; background: var(--ink); color: #fff; gap: 14px; }
 .pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .pills i { font-style: normal; font-weight: 800; font-size: .85rem; padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.12); }
@@ -420,7 +463,7 @@ details code { background: #fff; padding: 2px 6px; border-radius: 6px; }
 @media (max-width: 960px) {
   .bento { grid-template-columns: repeat(2, 1fr); grid-auto-rows: minmax(170px, auto);
     grid-template-areas: "shot shot" "keys pin" "kinds excl" "search excl" "auto keep"; }
-  .t-shot { aspect-ratio: 1440 / 732; }
+  .t-shot { aspect-ratio: 1440 / 720; }
   .kb-grid { grid-template-columns: 1fr; gap: 40px; }
   .kb-wrap { margin-top: 0; max-width: 370px; width: 100%; justify-self: center; }
   .facts { grid-template-columns: repeat(2, 1fr); }

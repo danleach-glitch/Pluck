@@ -172,10 +172,49 @@
       <li>Skips password fields</li>
     </ul>
   </div>
-  <figure class="breakout">
-    <video data-lazy autoplay muted loop playsinline preload="none" width="960" height="480" poster="assets/mac-demo.webp" aria-label="Selecting a phrase copies it, then it's at the top of Pluck's history and search finds older copies">
-      <source data-src="assets/mac-demo.mp4" type="video/mp4">
-    </video>
+  <figure class="breakout md anim" role="img" aria-label="Animation: selecting a phrase in Notes copies it, then it's at the top of Pluck's history in the menu bar">
+    <div class="md-screen" aria-hidden="true">
+      <div class="menubar">
+        <svg class="mb-apple"><use href="#apple"/></svg>
+        <b>Notes</b><span>File</span><span>Edit</span><span>View</span>
+        <span class="mb-spacer"></span>
+        <span class="mb-pluck"><i></i><i></i><i></i></span>
+        <span>Sat 6 Dec 10:41</span>
+      </div>
+      <div class="win md-win">
+        <div class="win-bar">
+          <span class="lights"><i></i><i></i><i></i></span>
+          <span class="win-title"><em class="t-name">Trail Notes</em><em class="t-copied"><svg><use href="#check"/></svg>Copied</em></span>
+        </div>
+        <div class="win-body">
+          <strong>Weekend hike</strong>
+          <p>Before you head out, check today's conditions.</p>
+          <p>After heavy rain <span class="sel"><span class="sel-hl"></span><span class="sel-txt">the north trail closes at 4 pm</span><span class="cur-track"><span class="cur"></span></span></span>,</p>
+          <p>and the ranger station asks hikers to sign</p>
+          <p>the logbook at the gate.</p>
+        </div>
+      </div>
+      <div class="md-say">
+        <span class="md-bar"></span>
+        <p class="md-c1">Select text anywhere.</p>
+        <p class="md-c2">It's already copied. No ⌘C.</p>
+        <p class="md-c3">Every copy, one click away.</p>
+      </div>
+      <div class="panel md-panel">
+        <div class="pn-head"><b class="wm">Pluck<i>.</i></b><span class="sync"><i></i>Synced</span></div>
+        <div class="pn-search">Search copies</div>
+        <div class="filters"><b>All</b><span>Text</span><span>Links</span><span>Images</span><span>Files</span></div>
+        <div class="list">
+          <div class="row r-new"><span class="row-t">the north trail closes at 4 pm<small><em class="oc">On clipboard</em>Notes · now</small></span></div>
+          <div class="shift">
+            <div class="row"><span class="row-t">Guest Wi-Fi: Larchwood-Guest<small>Notes · 1 day</small></span></div>
+            <div class="row"><span class="row-t">git switch -c fix/menu-spacing<small>Terminal · 9 min</small></span></div>
+            <div class="row"><span class="row-t">Thanks! I'll send the slides over<small>Mail · 22 min</small></span></div>
+            <div class="row"><span class="row-t">nps.gov/subjects/camping<small>Safari · 41 min</small></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
   </figure>
 </section>
 
@@ -185,7 +224,7 @@
     <h2 id="bento-h" class="big">Every copy.<br>One click.</h2>
     <div class="bento">
       <figure class="tile t-shot">
-        <img src="assets/mac-2-history.webp" loading="lazy" decoding="async" width="1440" height="732" alt="Pluck's history panel open from the Mac menu bar, with a pinned Wi-Fi password and recent copies from Safari, Terminal and Mail">
+        <img src="assets/mac-2-history.webp" loading="lazy" decoding="async" width="1440" height="720" alt="Pluck's history panel open from the Mac menu bar, with the phrase just selected in Notes on top and recent copies from Notes, Terminal, Mail and Safari">
         <figcaption>Your history, in the menu bar.</figcaption>
       </figure>
       <div class="tile t-keys"><span class="huge">⌘1–9</span><p>Copy the first nine.</p></div>
@@ -196,7 +235,15 @@
         <span class="tile-h">Search it.</span>
       </div>
       <figure class="tile t-exclude">
-        <img src="assets/mac-5-exclude.webp" loading="lazy" decoding="async" width="640" height="790" alt="Pluck settings listing excluded apps: Keychain Access, Messages, Passwords and Terminal">
+        <div class="xs" role="img" aria-label="Pluck settings listing excluded apps: Keychain Access, Messages, Passwords and Terminal">
+          <b class="xs-title">Settings</b>
+          <div class="xs-tabs"><span>General</span><b>Excluded apps · 4</b></div>
+          <p class="xs-note">Pluck never copies selected text in these apps.</p>
+          <div class="xs-row"><i style="background:#8E8E93">K</i>Keychain Access<span>Remove</span></div>
+          <div class="xs-row"><i style="background:#34C759">M</i>Messages<span>Remove</span></div>
+          <div class="xs-row"><i style="background:#0A84FF">P</i>Passwords<span>Remove</span></div>
+          <div class="xs-row"><i style="background:#1B1C22;border:1px solid #3A3B44">&gt;_</i>Terminal<span>Remove</span></div>
+        </div>
         <figcaption>Off in the apps you choose.</figcaption>
       </figure>
       <div class="tile t-auto">
