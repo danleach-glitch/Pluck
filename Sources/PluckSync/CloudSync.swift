@@ -91,7 +91,7 @@ public final class CloudSync: ObservableObject {
     private var crypto: SyncCrypto?
     private var saved: Saved
     private var retryTask: Task<Void, Never>?
-    private var starting = false
+    private var startTask: Task<Void, Never>?
 
     /// Kept on disk between launches.
     private struct Saved: Codable {
@@ -128,13 +128,14 @@ public final class CloudSync: ObservableObject {
     /// Starts syncing (call when the user turns sync on, and at launch if it's on).
     public func start() {
         guard Self.isAvailableInThisBuild else { status = .unavailable; return }
-        guard engine == nil, !starting else { return }
-        starting = true
+        guard engine == nil, startTask == nil else { return }
         status = .starting
-        Task {
-            defer { starting = false }
+        startTask = Task {
+            defer { startTask = nil }
             do {
                 try await startEngine()
+            } catch is CancellationError {
+                // Turned off while starting.
             } catch {
                 status = .failed(Self.describe(error))
                 scheduleRetry()
@@ -146,6 +147,8 @@ public final class CloudSync: ObservableObject {
     public func stop() {
         retryTask?.cancel()
         retryTask = nil
+        startTask?.cancel()
+        startTask = nil
         if let engine { Task { await engine.cancelOperations() } }
         engine = nil
         engineDelegate = nil
@@ -185,6 +188,7 @@ public final class CloudSync: ObservableObject {
 
     private func startEngine() async throws {
         let account = try await container.accountStatus()
+        try Task.checkCancellation()
         guard account == .available else {
             status = .noAccount
             scheduleRetry()
@@ -193,10 +197,13 @@ public final class CloudSync: ObservableObject {
         do {
             _ = try await database.modifyRecordZones(saving: [CKRecordZone(zoneID: zoneID)], deleting: [])
         }
+        try Task.checkCancellation()
         guard let crypto = try await resolveKey() else {
+            try Task.checkCancellation()
             scheduleRetry()
             return
         }
+        try Task.checkCancellation()
         if saved.keyFingerprint != crypto.fingerprint { resetSaved(fingerprint: crypto.fingerprint) }
         self.crypto = crypto
 
@@ -471,7 +478,7 @@ public final class CloudSync: ObservableObject {
         do {
             let dir = config.stateURL.deletingLastPathComponent()
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            try JSONEncoder().encode(saved).write(to: config.stateURL, options: [.atomic, .completeFileProtection])
+            try JSONEncoder().encode(saved).write(to: config.stateURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         } catch {
             NSLog("Pluck: couldn't save the sync state: \(error)")
         }
