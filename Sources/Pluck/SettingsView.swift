@@ -694,6 +694,8 @@ struct PaperMenu<Value: Hashable>: View {
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
+        // Not the window's yellow switch tint: the menu's words take the tint.
+        .tint(Color.primary)
         .fixedSize()
     }
 }

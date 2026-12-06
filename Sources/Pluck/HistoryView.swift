@@ -287,7 +287,6 @@ struct ClipRow: View {
 
     private var meta: String {
         var parts: [String] = []
-        if entry.pinned { parts.append("Pinned") }
         if let appName { parts.append(appName) }
         parts.append(Self.relative.localizedString(for: entry.date, relativeTo: Date()))
         if let image = entry.image {
@@ -424,7 +423,16 @@ struct ClipRow: View {
         let showActions = hovering || selected
         return HStack(spacing: 2) {
             ZStack {
-                // Pinned shows as a filled yellow pin; hovering turns it into Unpin.
+                // Pinned: a yellow pin (deep yellow on white, ink on the yellow row);
+                // hovering swaps it for Unpin.
+                if entry.pinned && !showActions {
+                    Image(systemName: "pin.fill")
+                        .font(.system(size: 11, weight: .semibold))
+                        .rotationEffect(.degrees(45))
+                        .foregroundStyle(yellowRow ? Color.pluckInk : Color.paperDot)
+                        .frame(width: 24, height: 22)
+                        .accessibilityLabel("Pinned")
+                }
                 rowButton(entry.pinned ? "pin.slash" : "pin", help: entry.pinned ? "Unpin (⌘P)" : "Pin (⌘P)", action: onPin)
                     .opacity(showActions ? 1 : 0)
                     .allowsHitTesting(showActions)
