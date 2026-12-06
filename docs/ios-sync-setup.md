@@ -16,7 +16,13 @@ In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/re
    - Regenerate the Mac App Store profile and save it as `~/.pluck-release/appstore/Pluck_Mac_App_Store.provisionprofile`. `scripts/build-appstore.sh` refuses a profile without iCloud.
    - Make a **Developer ID** profile for `com.danleach.Pluck` and save it as `~/.pluck-release/Pluck_Developer_ID.provisionprofile`. `build-app.sh` embeds it and signs with `Resources/Pluck-DeveloperID.entitlements`. Without it, the build has no iCloud tab.
    - The iOS app uses automatic signing in Xcode.
-6. **CloudKit schema:** run a development build on a device once with sync on (this creates the `Clip` and `PluckMeta` record types), then in the [CloudKit Console](https://icloud.developer.apple.com) choose **Deploy Schema Changes** to production. The Mac builds (App Store and Developer ID) and TestFlight/App Store iOS builds use the production environment.
+6. **CloudKit schema:** the record types are in `docs/cloudkit-schema.ckdb`. Import them into the Development environment, then deploy them to Production in the [CloudKit Console](https://icloud.developer.apple.com) (**Deploy Schema Changes**). With a CloudKit management token from the Console:
+   ```sh
+   xcrun cktool save-token --type management
+   xcrun cktool import-schema --team-id KZRA8PTJ5Z --container-id iCloud.com.danleach.Pluck \
+     --environment development --file docs/cloudkit-schema.ckdb
+   ```
+   Release builds (App Store, Developer ID, TestFlight) use Production, and Production can't create record types itself, so sync fails until this is deployed.
 
 ## Building the iOS app
 
