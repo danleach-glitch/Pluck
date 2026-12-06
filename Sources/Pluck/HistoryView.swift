@@ -253,24 +253,28 @@ struct ClipRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
-            appIcon
-            VStack(alignment: .leading, spacing: 3) {
-                Text(selected ? String(entry.text.prefix(600)) : ClipboardHistory.menuTitle(for: entry.text, maxLength: 160))
-                    .font(.system(size: 13))
-                    .lineLimit(selected ? 6 : 2)
-                    .foregroundStyle(.primary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                HStack(spacing: 5) {
-                    if onClipboard {
-                        Circle().fill(Color.pluckYellow).frame(width: 7, height: 7)
-                        Text("On clipboard ·").fontWeight(.medium)
+            HStack(alignment: .top, spacing: 10) {
+                appIcon
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(selected ? String(entry.text.prefix(600)) : ClipboardHistory.menuTitle(for: entry.text, maxLength: 160))
+                        .font(.system(size: 13))
+                        .lineLimit(selected ? 6 : 2)
+                        .foregroundStyle(.primary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    HStack(spacing: 5) {
+                        if onClipboard {
+                            Circle().fill(Color.pluckYellow).frame(width: 7, height: 7)
+                            Text("On clipboard ·").fontWeight(.medium)
+                        }
+                        Text(meta)
                     }
-                    Text(meta)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
                 }
-                .font(.system(size: 11))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
             }
+            .contentShape(Rectangle())
+            .onTapGesture(perform: onChoose)
             trailing
         }
         .padding(.horizontal, 10)
@@ -284,8 +288,6 @@ struct ClipRow: View {
                 .fill(selected ? Color.primary.opacity(0.07) : Color.clear)
                 .allowsHitTesting(false)
         )
-        .contentShape(Rectangle())
-        .onTapGesture(perform: onChoose)
         .onHover { hovering = $0 }
         .help(ClipboardHistory.tooltip(for: entry.text))
     }
@@ -305,20 +307,21 @@ struct ClipRow: View {
         .padding(.top, 1)
     }
 
-    @ViewBuilder private var trailing: some View {
-        HStack(spacing: 2) {
-            if hovering || selected {
-                rowButton(entry.pinned ? "pin.slash" : "pin", help: entry.pinned ? "Unpin" : "Pin", action: onPin)
-                rowButton("trash", help: "Delete", tint: .red, action: onRemove)
-            } else if entry.pinned {
-                rowButton("pin.slash", help: "Unpin", action: onPin)
-            }
-            if let number, number <= 9 {
-                Text("⌘\(number)")
-                    .font(.system(size: 11, weight: .medium).monospacedDigit())
-                    .foregroundStyle(.tertiary)
-                    .frame(width: 26, alignment: .trailing)
-            }
+    /// Always the same width: buttons fade in on hover rather than being added,
+    /// so text never rewraps (and rows never jump) as the mouse moves.
+    private var trailing: some View {
+        let showActions = hovering || selected
+        return HStack(spacing: 2) {
+            rowButton(entry.pinned ? "pin.slash" : "pin", help: entry.pinned ? "Unpin" : "Pin", action: onPin)
+                .opacity(entry.pinned || showActions ? 1 : 0)
+                .allowsHitTesting(entry.pinned || showActions)
+            rowButton("trash", help: "Delete", tint: .red, action: onRemove)
+                .opacity(showActions ? 1 : 0)
+                .allowsHitTesting(showActions)
+            Text(number.map { $0 <= 9 ? "⌘\($0)" : "" } ?? "")
+                .font(.system(size: 11, weight: .medium).monospacedDigit())
+                .foregroundStyle(.tertiary)
+                .frame(width: 26, alignment: .trailing)
         }
         .padding(.top, 1)
     }
