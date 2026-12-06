@@ -35,6 +35,7 @@ BUILD="$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' Resources/Info.plist
 TAG="v$VERSION"
 ZIP="dist/Pluck-$VERSION.zip"
 
+grep -q "^## \[$VERSION\]" CHANGELOG.md || { echo "Add a '## [$VERSION]' section to CHANGELOG.md first." >&2; exit 1; }
 git diff --quiet && git diff --cached --quiet || { echo "Commit your changes first." >&2; exit 1; }
 gh release view "$TAG" >/dev/null 2>&1 && { echo "Release $TAG already exists. Bump the version in Resources/Info.plist." >&2; exit 1; }
 

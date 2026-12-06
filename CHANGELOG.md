@@ -1,0 +1,32 @@
+# Changelog
+
+All notable changes to Pluck are listed here, newest first.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Pluck uses [semantic versioning](https://semver.org).
+
+## [Unreleased]
+
+## [1.0.1] - 2026-12-06
+
+### Added
+- Update checks with [Sparkle](https://sparkle-project.org). Pluck asks before the first check, and Settings → General has a switch and **Check Now**. Updates must be signed with Pluck's release key and Apple's Developer ID before they install.
+
+### Fixed
+- The **Clear History** confirmation was hard to read in dark mode. It's now a Pluck card with a solid red button.
+
+## [1.0] - 2026-12-06
+
+First public release.
+
+### Added
+- Copy on select: drag, double-click, triple-click or shift-click, and the text is on the clipboard. Optional ⌘C fallback for apps that don't share their selection.
+- History panel in the menu bar: search, keyboard navigation, ⌘1–⌘9, pinning, and the source app and time for each copy.
+- One switch to turn Pluck off, and one click to disable it in the current app.
+- Excluded apps, with password managers excluded by default.
+- History encrypted with AES-256-GCM, with the key in the login Keychain.
+- Optional auto-delete after 1 hour, 1 day, 7 days or 30 days.
+- Password fields and concealed clipboard items are never copied or saved.
+- Settings and About windows, Open at Login.
+
+[Unreleased]: https://github.com/danleach-glitch/Pluck/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/danleach-glitch/Pluck/compare/v1.0...v1.0.1
+[1.0]: https://github.com/danleach-glitch/Pluck/releases/tag/v1.0

@@ -118,9 +118,13 @@ The UI is SwiftUI, hosted in AppKit windows. The only third-party dependency is 
 swift tools/make-icon.swift   # redraws Resources/AppIcon.icns
 ```
 
+## Changes
+
+See [CHANGELOG.md](CHANGELOG.md).
+
 ## Contributing
 
-Issues and pull requests are welcome. Please run `swift test` before opening a pull request, and add a test for any change to `PluckCore`.
+Issues and pull requests are welcome. Please run `swift test` before opening a pull request, add a test for any change to `PluckCore`, and note user-facing changes under **Unreleased** in the changelog.
 
 ## License
 
