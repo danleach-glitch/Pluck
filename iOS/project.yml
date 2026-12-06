@@ -28,12 +28,15 @@ targets:
     sources:
       - Pluck
       - Shared
+      # For the keyboard preview in Debug builds (-PluckKeyboardPreview).
+      - Keyboard/KeyboardView.swift
     dependencies:
       - package: Pluck
         product: PluckCore
       - package: Pluck
         product: PluckSync
       - target: PluckShare
+      - target: PluckKeyboard
       - sdk: AppIntents.framework
     info:
       path: Pluck/Info.plist
@@ -98,4 +101,37 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.danleach.Pluck.Share
+        TARGETED_DEVICE_FAMILY: "1,2"
+  PluckKeyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Keyboard
+      - Shared
+    dependencies:
+      - package: Pluck
+        product: PluckCore
+    info:
+      path: Keyboard/Info.plist
+      properties:
+        CFBundleDisplayName: Pluck
+        PluckAppGroup: group.com.danleach.Pluck
+        PluckSyncKeychainGroup: $(AppIdentifierPrefix)com.danleach.Pluck.shared
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController
+          NSExtensionAttributes:
+            # Full Access is needed to read the history in the app group.
+            RequestsOpenAccess: true
+            IsASCIICapable: false
+            PrefersRightToLeft: false
+            PrimaryLanguage: mul
+    entitlements:
+      path: Keyboard/PluckKeyboard.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.danleach.Pluck]
+        keychain-access-groups: [$(AppIdentifierPrefix)com.danleach.Pluck.shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.danleach.Pluck.Keyboard
         TARGETED_DEVICE_FAMILY: "1,2"

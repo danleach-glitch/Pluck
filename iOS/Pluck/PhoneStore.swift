@@ -25,8 +25,11 @@ final class PhoneStore: ObservableObject {
     static let shared = PhoneStore()
 
     @Published private(set) var history: ClipboardHistory
-    /// The last thing copied from the history, to show "Copied".
-    @Published var lastCopied: UUID?
+    /// What Pluck last put on (or saved from) the clipboard, with the
+    /// clipboard's change count then. While the count is unchanged, that copy
+    /// is still on the clipboard; reading the count doesn't ask to paste.
+    @Published private(set) var clipboardMark: (changeCount: Int, contentKey: String)?
+    @Published private(set) var pasteboardChangeCount = UIPasteboard.general.changeCount
 
     let sync: CloudSync?
     private let storage: PhoneStorage?
@@ -34,6 +37,7 @@ final class PhoneStore: ObservableObject {
     private var memoryImages: [String: Data] = [:]
     private let thumbnails = NSCache<NSString, UIImage>()
     private var observer: NSObjectProtocol?
+    private var pasteboardObserver: NSObjectProtocol?
 
     private init() {
         PhonePref.registerDefaults()
@@ -56,6 +60,10 @@ final class PhoneStore: ObservableObject {
         #endif
         deleteExpired()
         if defaults.bool(forKey: PhonePref.syncEnabled) { sync?.start() }
+        pasteboardObserver = NotificationCenter.default.addObserver(forName: UIPasteboard.changedNotification, object: nil,
+                                                                    queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.pasteboardChangeCount = UIPasteboard.general.changeCount }
+        }
         observer = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil,
                                                           queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.reloadSettings() }
@@ -64,6 +72,7 @@ final class PhoneStore: ObservableObject {
 
     /// When the app comes to the front: take in shared copies, drop expired ones, fetch from iCloud.
     func becameActive() {
+        pasteboardChangeCount = UIPasteboard.general.changeCount
         takeInbox()
         deleteExpired()
         sync?.fetchNow()
@@ -105,19 +114,26 @@ final class PhoneStore: ObservableObject {
             if provider.hasItemConformingToTypeIdentifier(UTType.image.identifier) {
                 provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, _ in
                     guard let data else { return }
-                    Task { @MainActor in self.add(imageData: data, source: Self.thisDevice) }
+                    Task { @MainActor in
+                        if self.add(imageData: data, source: Self.thisDevice), let first = self.history.entries.first {
+                            self.markClipboard(first)
+                        }
+                    }
                 }
             } else if provider.canLoadObject(ofClass: String.self) {
                 _ = provider.loadObject(ofClass: String.self) { text, _ in
                     guard let text else { return }
-                    Task { @MainActor in self.add(text: text, source: Self.thisDevice) }
+                    Task { @MainActor in
+                        self.add(text: text, source: Self.thisDevice)
+                        if let first = self.history.entries.first { self.markClipboard(first) }
+                    }
                 }
             }
         }
     }
 
     /// Shown as the source of copies saved on this device.
-    nonisolated static let thisDevice = "com.danleach.Pluck.ios"
+    nonisolated static let thisDevice = Source.thisDevice
 
     // MARK: Using
 
@@ -130,8 +146,18 @@ final class PhoneStore: ObservableObject {
             UIPasteboard.general.string = entry.text
             history.add(entry.text, app: entry.appBundleID)
         }
-        lastCopied = history.entries.first?.id
+        markClipboard(entry)
         save()
+    }
+
+    func isOnClipboard(_ entry: ClipEntry) -> Bool {
+        guard let mark = clipboardMark, mark.changeCount == pasteboardChangeCount else { return false }
+        return mark.contentKey == entry.syncContentKey
+    }
+
+    private func markClipboard(_ entry: ClipEntry) {
+        pasteboardChangeCount = UIPasteboard.general.changeCount
+        clipboardMark = (pasteboardChangeCount, entry.syncContentKey)
     }
 
     func remove(_ entry: ClipEntry) {
@@ -260,23 +286,5 @@ extension PhoneStore: CloudSyncHost {
         }
         while history.removeReceived(where: removed) { changed = true }
         if changed { save() }
-    }
-}
-
-/// A readable name for the app a copy came from. Mac apps aren't installed
-/// here, so it's a guess from the bundle ID ("com.apple.Safari" → "Safari").
-enum SourceName {
-    private static let known: [String: String] = [
-        PhoneStore.thisDevice: "This device",
-        "com.apple.finder": "Finder", "com.apple.dt.Xcode": "Xcode", "com.microsoft.VSCode": "VS Code",
-        "com.google.Chrome": "Chrome", "com.apple.mail": "Mail", "com.apple.MobileSMS": "Messages",
-        "com.tinyspeck.slackmacgap": "Slack", "com.apple.Terminal": "Terminal", "Shortcuts": "Shortcuts",
-    ]
-
-    static func name(for bundleID: String?) -> String? {
-        guard let bundleID else { return nil }
-        if let name = known[bundleID] { return name }
-        guard let last = bundleID.split(separator: ".").last else { return bundleID }
-        return last.prefix(1).uppercased() + last.dropFirst()
     }
 }

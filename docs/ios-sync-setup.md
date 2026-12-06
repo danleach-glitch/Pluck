@@ -11,7 +11,7 @@ In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/re
 1. **iCloud container:** add `iCloud.com.danleach.Pluck`. Containers can't be deleted, so check the name.
 2. **App group:** add `group.com.danleach.Pluck`.
 3. **App ID `com.danleach.Pluck`:** turn on iCloud (CloudKit, with the container above), Push Notifications and App Groups (with the group above).
-4. **App ID `com.danleach.Pluck.Share`** (the share extension): turn on App Groups.
+4. **App IDs `com.danleach.Pluck.Share`** (share extension) **and `com.danleach.Pluck.Keyboard`** (keyboard): turn on App Groups for each.
 5. **Profiles:**
    - Regenerate the Mac App Store profile and save it as `~/.pluck-release/appstore/Pluck_Mac_App_Store.provisionprofile`. `scripts/build-appstore.sh` refuses a profile without iCloud.
    - Make a **Developer ID** profile for `com.danleach.Pluck` and save it as `~/.pluck-release/Pluck_Developer_ID.provisionprofile`. `build-app.sh` embeds it and signs with `Resources/Pluck-DeveloperID.entitlements`. Without it, the build has no iCloud tab.
@@ -26,7 +26,14 @@ cd iOS && xcodegen        # makes PluckiOS.xcodeproj (not checked in)
 open PluckiOS.xcodeproj   # scheme PluckiOS
 ```
 
-Run with the `-PluckDemo` launch argument (Debug builds) to fill the history with sample copies for screenshots.
+Debug-build launch arguments, for screenshots:
+- `-PluckDemo` fills the history with sample copies.
+- `-PluckShowSettings` opens Settings.
+- `-PluckKeyboardPreview` shows the keyboard extension's view at the bottom of the app.
+
+## The keyboard
+
+The Pluck keyboard (`iOS/Keyboard`) lists the history; tap a copy to type it, or an image to put it on the clipboard. It needs **Allow Full Access** to read the history from the app group (iOS gives keyboards no shared storage without it), and uses it for nothing else: no network, and copies it saves with **Save Clipboard** go to the app's encrypted inbox.
 
 The iOS app has the same bundle ID as the Mac app, so both can be one App Store listing (universal purchase).
 

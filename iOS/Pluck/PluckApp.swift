@@ -11,6 +11,9 @@ struct PluckApp: App {
         WindowGroup {
             HistoryScreen(store: store)
                 .tint(Color.pluckInk)
+                #if DEBUG
+                .overlay(alignment: .bottom) { KeyboardPreview() }
+                #endif
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { store.becameActive() }
@@ -27,9 +30,19 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     }
 }
 
-extension Color {
-    static let pluckYellow = Color(red: 1, green: 0.847, blue: 0.29)
-    static let pluckInk = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark
-        ? UIColor(red: 1, green: 0.847, blue: 0.29, alpha: 1)
-        : UIColor(red: 0.106, green: 0.11, blue: 0.133, alpha: 1) })
+#if DEBUG
+/// The keyboard extension's view at the bottom of the app, for screenshots:
+/// run with -PluckKeyboardPreview.
+private struct KeyboardPreview: View {
+    @StateObject private var model = KeyboardModel()
+
+    var body: some View {
+        if ProcessInfo.processInfo.arguments.contains("-PluckKeyboardPreview") {
+            KeyboardView(model: model)
+                .frame(height: 290)
+                .background(Color(uiColor: .systemGray5).ignoresSafeArea())
+                .onAppear { model.reload(fullAccess: true) }
+        }
+    }
 }
+#endif

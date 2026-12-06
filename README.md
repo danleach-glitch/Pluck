@@ -34,6 +34,7 @@ Pluck is a small, open-source menu bar app for macOS. It copies any text you sel
 **iPhone and iPad (optional)**
 - Turn on iCloud sync and the same history is in the Pluck app on your iPhone or iPad. Tap a copy to put it on the clipboard there.
 - Save from the iPhone too: the Paste button, the share sheet (Save to Pluck) or a Shortcut.
+- The Pluck keyboard types any copy into any app.
 - Off until you turn it on. Copies are encrypted on your device with a key only your devices have before they reach iCloud.
 
 **Control**
@@ -120,7 +121,7 @@ In the history panel:
 | `HistoryStorage` and `HistoryVault` | Encrypt history with CryptoKit and keep the key in the Keychain. |
 | `PluckCore` | The testable logic: history, exclusions, password-field detection, encryption, and the sync model (`SyncModel.swift`). |
 | `PluckSync` | iCloud sync with CloudKit's `CKSyncEngine`, shared by the Mac and iOS apps. See [docs/ios-sync-setup.md](docs/ios-sync-setup.md). |
-| `iOS/` | The iPhone and iPad app and its share extension. `cd iOS && xcodegen` makes the Xcode project. |
+| `iOS/` | The iPhone and iPad app, its share extension and keyboard. `cd iOS && xcodegen` makes the Xcode project. |
 
 The UI is SwiftUI, hosted in AppKit windows. The only third-party dependency is [Sparkle](https://sparkle-project.org), for updates.
 

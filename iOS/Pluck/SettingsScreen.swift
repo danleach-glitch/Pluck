@@ -1,9 +1,11 @@
 import PluckSync
 import SwiftUI
 
+/// Settings, styled like the Mac's: a header, then cards of rows with small coloured tiles.
 struct SettingsScreen: View {
     @ObservedObject var store: PhoneStore
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     @AppStorage(PhonePref.syncEnabled) private var syncEnabled = false
     @AppStorage(PhonePref.historyLimit) private var historyLimit = 25
     @AppStorage(PhonePref.autoDeleteHours) private var autoDeleteHours = 0
@@ -14,43 +16,70 @@ struct SettingsScreen: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section { header }
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 4, trailing: 4))
+
                 if let sync = store.sync {
                     SyncSection(sync: sync, syncEnabled: $syncEnabled)
                 }
 
                 Section {
-                    Picker("Remember", selection: $historyLimit) {
-                        ForEach(PhonePref.historyLimitChoices, id: \.self) { Text("\($0) copies").tag($0) }
+                    TileRow(symbol: "clock.arrow.circlepath", tint: .blue, title: "Remember") {
+                        Picker("", selection: $historyLimit) {
+                            ForEach(PhonePref.historyLimitChoices, id: \.self) { Text("\($0)").tag($0) }
+                        }
+                        .labelsHidden().pickerStyle(.segmented).frame(width: 170)
                     }
-                    Picker("Delete copies", selection: $autoDeleteHours) {
-                        ForEach(PhonePref.autoDeleteChoices, id: \.hours) { Text($0.label).tag($0.hours) }
+                    TileRow(symbol: "timer", tint: .orange, title: "Delete copies", caption: "Pinned copies are kept.") {
+                        Picker("", selection: $autoDeleteHours) {
+                            ForEach(PhonePref.autoDeleteChoices, id: \.hours) { Text($0.label).tag($0.hours) }
+                        }
+                        .labelsHidden().fixedSize()
                     }
-                    Button("Clear History…", role: .destructive) { confirmClear = true }
-                        .disabled(store.history.recent.isEmpty)
-                } header: {
-                    Text("History")
-                } footer: {
-                    Text("Pinned copies are kept. History is encrypted on this device.")
-                }
+                    TileRow(symbol: "trash", tint: .red, title: "Clear history",
+                            caption: countCaption) {
+                        Button("Clear…") { confirmClear = true }
+                            .disabled(store.history.recent.isEmpty)
+                    }
+                } header: { label("History") }
 
-                Section("Saving from other apps") {
-                    Label("Tap Paste at the top of the list to save what you copied.", systemImage: "doc.on.clipboard")
-                    Label("Share text, a link or an image, then choose Save to Pluck.", systemImage: "square.and.arrow.up")
-                    Label("In Shortcuts, use Get Clipboard, then Save to Pluck. Run it with Back Tap or the Action button.", systemImage: "square.2.layers.3d")
-                }
-                .font(.subheadline)
+                Section {
+                    TileRow(symbol: "keyboard", tint: .pluckYellow, glyph: .onYellow, title: "Pluck keyboard",
+                            caption: "Type a copy into any app. Add it in Settings → General → Keyboard → Keyboards, then turn on Allow Full Access so it can read your history.") {
+                        EmptyView()
+                    }
+                    Button { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } } label: {
+                        Text("Open Settings").frame(maxWidth: .infinity)
+                    }
+                } header: { label("Keyboard") }
+
+                Section {
+                    TileRow(symbol: "doc.on.clipboard", tint: .indigo, title: "Paste",
+                            caption: "Tap Paste at the bottom of the list to save what you copied.") { EmptyView() }
+                    TileRow(symbol: "square.and.arrow.up", tint: .blue, title: "Share sheet",
+                            caption: "Share text, a link or an image and choose Save to Pluck.") { EmptyView() }
+                    TileRow(symbol: "square.2.layers.3d.fill", tint: .purple, title: "Shortcuts",
+                            caption: "Get Clipboard, then Save to Pluck. Run it with Back Tap or the Action button.") { EmptyView() }
+                } header: { label("Saving from other apps") }
 
                 if store.sync != nil {
                     Section {
-                        Button("Delete from iCloud…", role: .destructive) { confirmDelete = true }
-                    } footer: {
-                        Text(deleteError ?? "Turns sync off and deletes the synced history from iCloud, for all your devices. Copies on this device stay.")
+                        TileRow(symbol: "icloud.slash", tint: .red, title: "Delete from iCloud",
+                                caption: deleteError ?? "Turns sync off and deletes the synced history from iCloud for all your devices. Copies here stay.") {
+                            Button("Delete…") { confirmDelete = true }.tint(.red)
+                        }
                     }
                 }
             }
-            .navigationTitle("Settings")
+            .scrollContentBackground(.hidden)
+            .background(Color.page)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }.fontWeight(.semibold).tint(.pluckInk)
+                }
+            }
             .confirmationDialog("Clear all saved copies?", isPresented: $confirmClear, titleVisibility: .visible) {
                 Button("Clear History", role: .destructive) { store.clearUnpinned() }
             } message: {
@@ -66,6 +95,35 @@ struct SettingsScreen: View {
             }
         }
     }
+
+    private var countCaption: String {
+        let n = store.history.recent.count
+        return (n == 1 ? "1 copy" : "\(n) copies") + " saved, encrypted on this device"
+    }
+
+    private var header: some View {
+        HStack(spacing: 14) {
+            Image("Logo")
+                .resizable()
+                .frame(width: 56, height: 56)
+                .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(Color.primary.opacity(0.08)))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Settings").font(.system(size: 24, weight: .bold))
+                Text(versionText).font(.footnote).foregroundStyle(.secondary)
+            }
+            Spacer()
+        }
+    }
+
+    private var versionText: String {
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        return "Pluck \(v)"
+    }
+
+    private func label(_ text: String) -> some View {
+        Text(text).font(.system(size: 13, weight: .semibold)).foregroundStyle(.secondary).textCase(nil)
+    }
 }
 
 private struct SyncSection: View {
@@ -74,16 +132,29 @@ private struct SyncSection: View {
 
     var body: some View {
         Section {
-            Toggle(isOn: $syncEnabled) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Sync with iCloud")
-                    Text(statusText).font(.caption).foregroundStyle(.secondary)
+            TileRow(symbol: "icloud", tint: .blue, title: "Sync with iCloud", caption: statusText) {
+                Toggle("", isOn: $syncEnabled).labelsHidden().tint(.pluckYellow)
+            }
+            if syncEnabled {
+                VStack(alignment: .leading, spacing: 8) {
+                    bullet("lock.shield", "Encrypted on this device with a key only your devices have, kept in iCloud Keychain. Apple can't read your copies.")
+                    bullet("arrow.triangle.2.circlepath", "Deleting a copy deletes it everywhere. If your devices keep different numbers of copies, the smaller number applies.")
                 }
+                .padding(.vertical, 4)
             }
         } header: {
-            Text("iCloud")
+            Text("iCloud").font(.system(size: 13, weight: .semibold)).foregroundStyle(.secondary).textCase(nil)
         } footer: {
-            Text("Keeps the same history here and in Pluck on your Mac. Each copy is encrypted with a key only your devices have, kept in iCloud Keychain; Apple can't read them. Deleting a copy deletes it everywhere, and if your devices keep different numbers of copies, the smaller number applies.")
+            if !syncEnabled {
+                Text("Keeps the same history here and in Pluck on your Mac. Turn it on in both.")
+            }
+        }
+    }
+
+    private func bullet(_ symbol: String, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: symbol).foregroundStyle(.secondary).frame(width: 18)
+            Text(text).font(.footnote).foregroundStyle(.secondary)
         }
     }
 
@@ -93,11 +164,41 @@ private struct SyncSection: View {
         case .off, .starting: return "Starting…"
         case .unavailable: return "This build can't use iCloud."
         case .noAccount: return "Sign in to iCloud in the Settings app to sync."
-        case .waitingForKey: return "Waiting for the sync key from your other device. Check that iCloud Keychain is on."
-        case .keyMismatch: return "This device's sync key doesn't match. Waiting for iCloud Keychain; or delete from iCloud below and turn sync on again."
+        case .waitingForKey: return "Waiting for the sync key from your Mac. Check that iCloud Keychain is on."
+        case .keyMismatch: return "This device's sync key doesn't match. Waiting for iCloud Keychain, or delete from iCloud below and turn sync on again."
         case .syncing: return "Syncing…"
         case .upToDate(let date): return "Up to date, \(date.formatted(date: .omitted, time: .shortened))"
         case .failed(let reason): return "Couldn't sync: \(reason). Pluck will try again."
         }
+    }
+}
+
+/// A Settings row like the Mac's `SettingRow`: tile, title, caption, control.
+struct TileRow<Trailing: View>: View {
+    let symbol: String
+    let tint: Color
+    var glyph: Color = .white
+    let title: String
+    var caption: String? = nil
+    @ViewBuilder let trailing: () -> Trailing
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(glyph)
+                .frame(width: 30, height: 30)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(tint.gradient))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                if let caption {
+                    Text(caption).font(.footnote).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer(minLength: 8)
+            trailing()
+        }
+        .padding(.vertical, 2)
     }
 }

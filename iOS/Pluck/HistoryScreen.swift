@@ -3,64 +3,106 @@ import PluckSync
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The history: search, tap to copy, swipe to pin or delete.
+/// The history, laid out like the Mac's menu bar panel: a header, a search
+/// field, pinned and recent copies, and Paste at the bottom.
 struct HistoryScreen: View {
     @ObservedObject var store: PhoneStore
     @AppStorage(PhonePref.syncEnabled) private var syncEnabled = false
     @State private var query = ""
-    @State private var showSettings = false
+    @State private var showSettings = ProcessInfo.processInfo.arguments.contains("-PluckShowSettings")
     @State private var toast: String?
+    @FocusState private var searchFocused: Bool
 
     private var results: [ClipEntry] { store.history.search(query) }
 
     var body: some View {
         NavigationStack {
             List {
-                if !syncEnabled, store.sync != nil, query.isEmpty {
-                    Section { syncPrompt }
+                Section {
+                    header
+                    SearchField(text: $query, focused: $searchFocused)
+                    if !syncEnabled, store.sync != nil, query.isEmpty { syncPrompt }
                 }
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+                .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
+
                 let pinned = results.filter(\.pinned)
-                if !pinned.isEmpty {
-                    Section("Pinned") { ForEach(pinned) { row($0) } }
-                }
                 let recent = results.filter { !$0.pinned }
-                Section(pinned.isEmpty ? "" : "Recent") { ForEach(recent) { row($0) } }
+                if !pinned.isEmpty {
+                    Section { ForEach(pinned) { row($0) } } header: { sectionLabel("Pinned") }
+                }
+                if !recent.isEmpty {
+                    Section { ForEach(recent) { row($0) } } header: { if !pinned.isEmpty { sectionLabel("Recent") } }
+                }
+                if results.isEmpty {
+                    Section { emptyState }
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                }
+                Color.clear.frame(height: 70).listRowBackground(Color.clear).listRowSeparator(.hidden)
             }
             .listStyle(.insetGrouped)
-            .overlay { if results.isEmpty { emptyState } }
-            .searchable(text: $query, prompt: "Search copies")
+            .listSectionSpacing(10)
+            .scrollContentBackground(.hidden)
+            .background(Color.page)
+            .scrollDismissesKeyboard(.immediately)
             .refreshable { store.sync?.fetchNow() }
-            .navigationTitle("Pluck")
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button { showSettings = true } label: { Image(systemName: "gearshape") }
-                        .accessibilityLabel("Settings")
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    // The system Paste button reads the clipboard without asking.
-                    PasteButton(supportedContentTypes: [.image, .plainText]) { providers in
-                        store.add(pasted: providers)
-                        show("Saved")
-                    }
-                    .labelStyle(.iconOnly)
-                    .buttonBorderShape(.capsule)
-                    .tint(.pluckYellow)
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
+            .safeAreaInset(edge: .bottom) { bottomBar }
+            .overlay(alignment: .top) { toastView }
             .sheet(isPresented: $showSettings) { SettingsScreen(store: store) }
-            .overlay(alignment: .bottom) { toastView }
         }
     }
+
+    // MARK: Header
+
+    private var header: some View {
+        HStack(spacing: 12) {
+            Image("Logo")
+                .resizable()
+                .frame(width: 44, height: 44)
+                .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(Color.primary.opacity(0.08)))
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Pluck").font(.system(size: 26, weight: .bold))
+                statusPill
+            }
+            Spacer()
+            Button { showSettings = true } label: {
+                Image(systemName: "gearshape")
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 40, height: 40)
+                    .background(Circle().fill(Color.primary.opacity(0.06)))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Settings")
+        }
+        .padding(.top, 8)
+    }
+
+    @ViewBuilder private var statusPill: some View {
+        if let sync = store.sync, syncEnabled {
+            SyncPill(sync: sync)
+        } else {
+            pill("On this device only", color: .secondary, symbol: "iphone")
+        }
+    }
+
+    // MARK: Rows
 
     private func row(_ entry: ClipEntry) -> some View {
         Button {
             store.copy(entry)
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            show("Copied")
+            show(entry.isImage ? "Image copied" : "Copied")
         } label: {
-            ClipRow(store: store, entry: entry)
+            ClipRow(store: store, entry: entry, onClipboard: store.isOnClipboard(entry))
         }
-        .foregroundStyle(.primary)
+        .buttonStyle(RowButtonStyle())
+        .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+        .listRowBackground(Color.card)
         .swipeActions(edge: .trailing) {
             Button(role: .destructive) { store.remove(entry) } label: { Label("Delete", systemImage: "trash") }
         }
@@ -82,90 +124,234 @@ struct HistoryScreen: View {
         }
     }
 
-    private var syncPrompt: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label("See your Mac's copies here", systemImage: "icloud").font(.headline)
-            Text("Turn on iCloud sync here and in Pluck on your Mac (Settings → iCloud). Copies are encrypted with a key only your devices have.")
-                .font(.subheadline).foregroundStyle(.secondary)
-            Button("Turn On iCloud Sync") { syncEnabled = true }
-                .buttonStyle(.borderedProminent)
-                .tint(.pluckYellow)
-                .foregroundStyle(Color(red: 0.106, green: 0.11, blue: 0.133))
-                .padding(.top, 4)
-        }
-        .padding(.vertical, 6)
+    private func sectionLabel(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(.secondary)
+            .textCase(nil)
     }
 
-    @ViewBuilder private var emptyState: some View {
-        if !query.isEmpty {
-            ContentUnavailableView.search(text: query)
-        } else if syncEnabled || store.sync == nil {
-            ContentUnavailableView {
-                Label("No copies yet", systemImage: "doc.on.clipboard")
-            } description: {
-                Text("Copies from your Mac appear here. To save something from this device, tap Paste above, or share it to Pluck.")
+    // MARK: Prompts
+
+    private var syncPrompt: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "icloud")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 30, height: 30)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.blue.gradient))
+            VStack(alignment: .leading, spacing: 6) {
+                Text("See your Mac's copies here").font(.system(.subheadline, weight: .semibold))
+                Text("Turn on iCloud sync here and in Pluck on your Mac. Copies are encrypted with a key only your devices have.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Turn On iCloud Sync") { syncEnabled = true }
+                    .buttonStyle(YellowButtonStyle())
+                    .padding(.top, 4)
             }
+        }
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.blue.opacity(0.08)))
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: 8) {
+            Image(systemName: query.isEmpty ? "doc.on.clipboard" : "magnifyingglass")
+                .font(.system(size: 30, weight: .light))
+                .foregroundStyle(.tertiary)
+            Text(query.isEmpty ? "Nothing copied yet" : "No copies match “\(query)”")
+                .font(.system(.subheadline, weight: .medium))
+            if query.isEmpty {
+                Text(syncEnabled ? "Copies from your Mac show up here. Tap Paste to save what you copied on this device."
+                                 : "Tap Paste to save what you copied, or share text to Pluck from any app.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 50)
+    }
+
+    // MARK: Bottom bar and toast
+
+    private var bottomBar: some View {
+        HStack {
+            Spacer()
+            // The system Paste button reads the clipboard without asking.
+            PasteButton(supportedContentTypes: [.image, .plainText]) { providers in
+                store.add(pasted: providers)
+                Task { @MainActor in show("Saved to Pluck") }
+            }
+            .buttonBorderShape(.capsule)
+            .controlSize(.large)
+            .tint(.pluckInk)
+            .labelStyle(.titleAndIcon)
+            Spacer()
+        }
+        .padding(.top, 10)
+        .padding(.bottom, 6)
+        .background(alignment: .bottom) {
+            LinearGradient(colors: [Color.page.opacity(0), Color.page], startPoint: .top, endPoint: .center)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
         }
     }
 
     @ViewBuilder private var toastView: some View {
         if let toast {
-            Text(toast)
-                .font(.subheadline.weight(.semibold))
-                .padding(.horizontal, 16).padding(.vertical, 10)
-                .background(.regularMaterial, in: Capsule())
-                .padding(.bottom, 24)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+            HStack(spacing: 8) {
+                ClipboardDot()
+                Text(toast).font(.system(.subheadline, weight: .semibold))
+            }
+            .padding(.horizontal, 16).padding(.vertical, 10)
+            .background(.regularMaterial, in: Capsule())
+            .overlay(Capsule().strokeBorder(Color.primary.opacity(0.08)))
+            .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
+            .padding(.top, 8)
+            .transition(.move(edge: .top).combined(with: .opacity))
         }
     }
 
     private func show(_ message: String) {
-        withAnimation(.spring(duration: 0.25)) { toast = message }
+        withAnimation(.spring(duration: 0.3)) { toast = message }
         Task {
-            try? await Task.sleep(for: .seconds(1.2))
-            withAnimation { if toast == message { toast = nil } }
+            try? await Task.sleep(for: .seconds(1.3))
+            withAnimation(.easeOut(duration: 0.25)) { if toast == message { toast = nil } }
         }
+    }
+}
+
+func pill(_ text: String, color: Color, symbol: String) -> some View {
+    Label(text, systemImage: symbol)
+        .font(.caption.weight(.medium))
+        .labelStyle(PillLabelStyle(color: color))
+        .padding(.horizontal, 8).padding(.vertical, 3)
+        .background(Capsule().fill(color.opacity(0.14)))
+}
+
+private struct PillLabelStyle: LabelStyle {
+    let color: Color
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 4) {
+            configuration.icon.font(.system(size: 9, weight: .bold)).foregroundStyle(color)
+            configuration.title.foregroundStyle(color == .secondary ? Color.secondary : Color.primary)
+        }
+    }
+}
+
+/// The header pill while sync is on: green when up to date, like the Mac's "Active".
+struct SyncPill: View {
+    @ObservedObject var sync: CloudSync
+
+    var body: some View {
+        switch sync.status {
+        case .upToDate: pill("Synced with iCloud", color: .green, symbol: "circle.fill")
+        case .syncing, .starting, .off: pill("Syncing…", color: .blue, symbol: "arrow.triangle.2.circlepath")
+        case .noAccount: pill("Sign in to iCloud", color: .orange, symbol: "exclamationmark.triangle.fill")
+        case .waitingForKey, .keyMismatch: pill("Waiting for your Mac's key", color: .orange, symbol: "key.fill")
+        case .failed: pill("Sync paused", color: .orange, symbol: "exclamationmark.triangle.fill")
+        case .unavailable: pill("On this device only", color: .secondary, symbol: "iphone")
+        }
+    }
+}
+
+struct SearchField: View {
+    @Binding var text: String
+    var focused: FocusState<Bool>.Binding
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(.secondary)
+            TextField("Search copies", text: $text)
+                .focused(focused)
+                .submitLabel(.search)
+                .autocorrectionDisabled()
+            if !text.isEmpty {
+                Button { text = "" } label: {
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Clear search")
+            }
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 42)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.primary.opacity(0.06)))
+    }
+}
+
+/// Highlights a row while it's pressed, like a hovered row on the Mac.
+private struct RowButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(configuration.isPressed ? Color.primary.opacity(0.07) : Color.clear)
     }
 }
 
 struct ClipRow: View {
     @ObservedObject var store: PhoneStore
     let entry: ClipEntry
+    let onClipboard: Bool
     @State private var thumbnail: UIImage?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if let image = entry.image {
-                Group {
-                    if let thumb = thumbnail ?? store.cachedThumbnail(image) {
-                        Image(uiImage: thumb).resizable().scaledToFit()
-                    } else {
-                        RoundedRectangle(cornerRadius: 8).fill(.quaternary).aspectRatio(1.6, contentMode: .fit)
-                    }
+        HStack(alignment: .top, spacing: 12) {
+            SourceTile(bundleID: entry.appBundleID, size: 30)
+            VStack(alignment: .leading, spacing: 5) {
+                if let image = entry.image {
+                    imagePreview(image)
+                } else {
+                    Text(ClipboardHistory.menuTitle(for: entry.text, maxLength: 220))
+                        .font(.system(size: 16))
+                        .lineLimit(3)
+                        .foregroundStyle(.primary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .multilineTextAlignment(.leading)
                 }
-                .frame(maxHeight: 160, alignment: .leading)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-                .task(id: image.hash) { thumbnail = await store.thumbnail(image) }
-            } else {
-                Text(entry.text.trimmingCharacters(in: .whitespacesAndNewlines))
-                    .lineLimit(4)
-                    .font(.body)
+                HStack(spacing: 5) {
+                    if onClipboard {
+                        ClipboardDot()
+                        Text("On clipboard ·").fontWeight(.medium)
+                    }
+                    Text(entry.meta)
+                }
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
             }
-            HStack(spacing: 6) {
-                if entry.pinned { Image(systemName: "pin.fill").foregroundStyle(.orange) }
-                Text(caption).foregroundStyle(.secondary)
+            if entry.pinned {
+                Image(systemName: "pin.fill")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.orange)
+                    .padding(.top, 3)
             }
-            .font(.caption)
         }
-        .padding(.vertical, 2)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 11)
         .contentShape(Rectangle())
     }
 
-    private var caption: String {
-        var parts: [String] = []
-        if let image = entry.image { parts.append(image.dimensions) }
-        if let source = SourceName.name(for: entry.appBundleID) { parts.append(source) }
-        parts.append(entry.date.formatted(.relative(presentation: .named)))
-        return parts.joined(separator: " · ")
+    private func imagePreview(_ image: ClipImage) -> some View {
+        Group {
+            if let thumb = thumbnail ?? store.cachedThumbnail(image) {
+                Image(uiImage: thumb)
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(maxHeight: min(120, CGFloat(image.height)))
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(Color.primary.opacity(0.12), lineWidth: 1))
+            } else {
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(Color.primary.opacity(0.06))
+                    .overlay(Image(systemName: "photo").foregroundStyle(.tertiary))
+                    .frame(width: 96, height: 64)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .task(id: image.hash) { thumbnail = await store.thumbnail(image) }
     }
 }

@@ -21,6 +21,10 @@ If you turn on iCloud sync, Pluck keeps the same history on your Mac, iPhone and
 - Synced copies count against your iCloud storage.
 - **Delete from iCloud** in Settings deletes the synced copies and the sync key. Copies on each device stay until you delete them there.
 
+## The Pluck keyboard (iPhone and iPad)
+
+If you add the Pluck keyboard and allow Full Access, it reads your Pluck history (kept encrypted on your device) so it can type a copy for you, and reads the clipboard only when you tap **Save Clipboard**. It doesn't record what you type, and it makes no network connections.
+
 ## What Pluck never reads or saves
 
 - Text in password fields.
