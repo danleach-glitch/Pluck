@@ -11,10 +11,14 @@ struct AboutScreen: View {
     }
 
     var body: some View {
+        VStack(spacing: 0) {
+        header
+            .padding(.horizontal, 22)
+            .padding(.top, 30)
+            .padding(.bottom, 22)
+            .frame(maxWidth: .infinity)
+            .background(Color.band.ignoresSafeArea(edges: .top))
         Form {
-            Section { header }
-                .listRowBackground(Color.band)
-                .listRowInsets(EdgeInsets(top: 24, leading: 22, bottom: 22, trailing: 22))
 
             Section {
                 LinkRow(symbol: "bubble.left.fill", tint: .blue, title: "Send Feedback",
@@ -39,9 +43,8 @@ struct AboutScreen: View {
             }
         }
         .scrollContentBackground(.hidden)
+        }
         .background(Color.page)
-        .navigationTitle("About")
-        .navigationBarTitleDisplayMode(.inline)
     }
 
     /// The poster card from the website: a big "Pluck." on yellow (black at night).

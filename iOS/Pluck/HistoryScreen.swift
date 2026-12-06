@@ -60,7 +60,7 @@ struct HistoryScreen: View {
             .toolbar(.hidden, for: .navigationBar)
             .safeAreaInset(edge: .bottom) { if !searchFocused { bottomBar } }
             .overlay(alignment: .top) { toastView }
-            .sheet(isPresented: $showSettings) { SettingsScreen(store: store) }
+            .sheet(isPresented: $showSettings) { SettingsScreen(store: store).presentationDragIndicator(.visible) }
             #if DEBUG
             // -PluckFocusSearch: open with the keyboard up, to check the Pluck keyboard.
             .task {

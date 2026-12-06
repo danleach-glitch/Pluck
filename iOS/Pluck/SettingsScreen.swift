@@ -17,10 +17,9 @@ struct SettingsScreen: View {
 
     var body: some View {
         NavigationStack {
+            VStack(spacing: 0) {
+            header
             Form {
-                Section { header }
-                    .listRowBackground(Color.ink)
-                    .listRowInsets(EdgeInsets(top: 18, leading: 18, bottom: 18, trailing: 18))
 
                 if let sync = store.sync {
                     SyncSection(sync: sync, syncEnabled: $syncEnabled)
@@ -104,13 +103,10 @@ struct SettingsScreen: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Color.page)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }.fontWeight(.semibold).tint(.pluckInk)
-                }
             }
+            .background(Color.page)
+            // No Done button: drag the sheet down to close it.
+            .toolbar(.hidden, for: .navigationBar)
             .confirmationDialog("Clear all saved copies?", isPresented: $confirmClear, titleVisibility: .visible) {
                 Button("Clear History", role: .destructive) { store.clearUnpinned() }
             } message: {
@@ -124,7 +120,9 @@ struct SettingsScreen: View {
                     }
                 }
             }
-            .navigationDestination(isPresented: $showAbout) { AboutScreen() }
+            .sheet(isPresented: $showAbout) {
+                AboutScreen().presentationDragIndicator(.visible)
+            }
             .fullScreenCover(isPresented: $showOnboarding) {
                 OnboardingScreen(store: store) { showOnboarding = false }
             }
@@ -136,16 +134,16 @@ struct SettingsScreen: View {
         return (n == 1 ? "1 copy" : "\(n) copies") + " saved, encrypted on this device"
     }
 
-    /// An ink block with the title set like the website.
+    /// The top of the sheet: a yellow block (black at night) with the title set like the website.
     private var header: some View {
         HStack(alignment: .bottom) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(versionText.uppercased())
                     .font(.system(size: 11, weight: .heavy)).tracking(1.5)
-                    .foregroundStyle(Color.pluckYellow)
+                    .foregroundStyle(Color.onBand.opacity(0.7))
                 Text("Settings")
                     .font(.system(size: 38, weight: .black)).tracking(-1.8)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.onBand)
             }
             Spacer()
             Image("Logo")
@@ -153,6 +151,11 @@ struct SettingsScreen: View {
                 .frame(width: 48, height: 48)
                 .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
         }
+        .padding(.horizontal, 22)
+        .padding(.top, 30)
+        .padding(.bottom, 20)
+        .frame(maxWidth: .infinity)
+        .background(Color.band.ignoresSafeArea(edges: .top))
     }
 
     private var versionText: String {
