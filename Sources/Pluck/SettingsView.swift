@@ -42,6 +42,7 @@ struct SettingsView: View {
     @State private var accessibilityAllowed = AXIsProcessTrusted()
     @State private var savedCount = 0
     @State private var confirmClear = false
+    @State private var showPicker = false
 
     private let tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -254,25 +255,8 @@ struct SettingsView: View {
         }
     }
 
-    /// Opens a menu of open apps plus "Choose from Applications…". An AppKit menu,
-    /// because SwiftUI's Menu can't be styled as a full-size button on macOS.
     private var addButton: some View {
-        Button {
-            let menu = NSMenu()
-            let running = runningAppsToOffer
-            if !running.isEmpty {
-                menu.addItem(NSMenuItem.sectionHeader(title: "Open Apps"))
-                for app in running {
-                    let item = ClosureMenuItem(title: app.name) { setExcluded(excluded + [app.id]) }
-                    item.image = app.icon
-                    menu.addItem(item)
-                }
-                menu.addItem(.separator())
-            }
-            menu.addItem(ClosureMenuItem(title: "Choose from Applications…", action: chooseApps))
-            guard let window = NSApp.keyWindow, let view = window.contentView else { return }
-            menu.popUp(positioning: nil, at: window.mouseLocationOutsideOfEventStream, in: view)
-        } label: {
+        Button { showPicker.toggle() } label: {
             HStack(spacing: 6) {
                 Image(systemName: "plus").font(.system(size: 12, weight: .bold))
                 Text("Add App").font(.system(size: 13, weight: .semibold))
@@ -284,6 +268,14 @@ struct SettingsView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .popover(isPresented: $showPicker, arrowEdge: .bottom) {
+            AppPicker(excluded: Set(excluded),
+                      toggle: { id in
+                          setExcluded(excluded.contains(id) ? excluded.filter { $0 != id } : excluded + [id])
+                      },
+                      chooseOther: { showPicker = false; chooseApps() },
+                      done: { showPicker = false })
+        }
     }
 
     // MARK: Data
@@ -303,19 +295,6 @@ struct SettingsView: View {
         visibleExcluded
             .map { id in AppInfo(id: id, name: ExcludedAppRow.displayName(for: id), icon: NSImage()) }
             .filter { search.isEmpty || $0.name.localizedCaseInsensitiveContains(search) || $0.id.localizedCaseInsensitiveContains(search) }
-            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-    }
-
-    private var runningAppsToOffer: [AppInfo] {
-        NSWorkspace.shared.runningApplications
-            .filter { $0.activationPolicy == .regular }
-            .compactMap { app -> AppInfo? in
-                guard let id = app.bundleIdentifier, id != Bundle.main.bundleIdentifier,
-                      !excluded.contains(id) else { return nil }
-                let icon = app.icon ?? NSImage()
-                icon.size = NSSize(width: 16, height: 16)
-                return AppInfo(id: id, name: app.localizedName ?? id, icon: icon)
-            }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
@@ -507,19 +486,4 @@ struct SearchBox: View {
         .contentShape(Rectangle())
         .onTapGesture { focused = true }
     }
-}
-
-/// An NSMenuItem that runs a closure.
-final class ClosureMenuItem: NSMenuItem {
-    private let handler: () -> Void
-
-    init(title: String, action handler: @escaping () -> Void) {
-        self.handler = handler
-        super.init(title: title, action: #selector(run), keyEquivalent: "")
-        target = self
-    }
-
-    required init(coder: NSCoder) { fatalError("not used") }
-
-    @objc private func run() { handler() }
 }
