@@ -174,11 +174,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func showSettings() {
         if settingsWindow == nil {
-            let view = SettingsView(clearHistory: { [weak self] in self?.clearHistory() })
-            let w = makeWindow(view, title: "Pluck Settings", style: [.titled, .closable, .fullSizeContentView])
-            w.titleVisibility = .hidden
-            w.titlebarAppearsTransparent = true
-            w.isMovableByWindowBackground = true
+            let view = SettingsView(clearHistory: { [weak self] in self?.clearHistory() },
+                                    close: { [weak self] in self?.settingsWindow?.orderOut(nil) })
+            let w = BorderlessCardWindow(content: view, size: SettingsView.size)
+            w.title = "Pluck Settings"
             settingsWindow = w
         }
         bringForward(settingsWindow)

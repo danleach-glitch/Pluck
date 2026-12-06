@@ -13,6 +13,9 @@ extension Color {
 
 struct SettingsView: View {
     let clearHistory: () -> Void
+    let close: () -> Void
+
+    static let size = NSSize(width: 500, height: 600)
 
     enum Tab: Hashable { case general, excluded }
 
@@ -22,8 +25,9 @@ struct SettingsView: View {
     @AppStorage(Pref.historyLimit) private var historyLimit = 25
     @State private var tab: Tab
 
-    init(clearHistory: @escaping () -> Void, tab: Tab = .general) {
+    init(clearHistory: @escaping () -> Void, close: @escaping () -> Void = {}, tab: Tab = .general) {
         self.clearHistory = clearHistory
+        self.close = close
         _tab = State(initialValue: tab)
     }
     @State private var excluded: [String] = UserDefaults.standard.stringArray(forKey: Pref.excludedApps) ?? []
@@ -53,9 +57,11 @@ struct SettingsView: View {
             }
         }
         .padding(.horizontal, 24)
-        .padding(.top, 40)   // clears the window's close button
+        .padding(.top, 26)
         .padding(.bottom, 24)
-        .frame(width: 500, height: 590, alignment: .top)
+        .frame(width: Self.size.width, height: Self.size.height, alignment: .top)
+        .background(Color(nsColor: .windowBackgroundColor))
+        .overlay(alignment: .topTrailing) { closeButton }
         .onAppear(perform: refresh)
         .onReceive(tick) { _ in refresh() }
         .confirmationDialog("Clear all saved copies?", isPresented: $confirmClear) {
@@ -63,6 +69,20 @@ struct SettingsView: View {
         } message: {
             Text("This can't be undone. What's on the clipboard now stays there.")
         }
+    }
+
+    private var closeButton: some View {
+        Button(action: close) {
+            Image(systemName: "xmark")
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(.secondary)
+                .frame(width: 22, height: 22)
+                .background(Circle().fill(Color.primary.opacity(0.08)))
+        }
+        .buttonStyle(.plain)
+        .keyboardShortcut("w", modifiers: .command)
+        .help("Close (⌘W)")
+        .padding(12)
     }
 
     // MARK: Header
