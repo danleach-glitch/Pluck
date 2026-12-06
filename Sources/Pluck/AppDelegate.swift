@@ -144,25 +144,47 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: Windows
 
     @objc private func showSettings() {
-        let view = SettingsView(clearHistory: { [weak self] in self?.clearHistory() })
-        present(&settingsWindow, title: "Pluck Settings", view: view)
+        if settingsWindow == nil {
+            let view = SettingsView(clearHistory: { [weak self] in self?.clearHistory() })
+            let w = makeWindow(view, title: "Pluck Settings", style: [.titled, .closable, .fullSizeContentView])
+            w.titleVisibility = .hidden
+            w.titlebarAppearsTransparent = true
+            w.isMovableByWindowBackground = true
+            settingsWindow = w
+        }
+        bringForward(settingsWindow)
     }
 
     @objc private func showAbout() {
-        present(&aboutWindow, title: "About Pluck", view: AboutView())
+        if aboutWindow == nil {
+            let view = AboutView(close: { [weak self] in self?.aboutWindow?.orderOut(nil) })
+            let w = makeWindow(view, title: "About Pluck", style: [.titled, .fullSizeContentView])
+            w.titleVisibility = .hidden
+            w.titlebarAppearsTransparent = true
+            w.isMovableByWindowBackground = true
+            for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+                w.standardWindowButton(button)?.isHidden = true
+            }
+            // Clicking anywhere else dismisses it, like a popover.
+            NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: w, queue: .main) { _ in
+                w.orderOut(nil)
+            }
+            aboutWindow = w
+        }
+        bringForward(aboutWindow)
     }
 
-    /// Shows a window, creating it once and reusing it after. A menu bar app has to
-    /// activate itself, or the window opens behind the frontmost app.
-    private func present<V: View>(_ window: inout NSWindow?, title: String, view: V) {
-        if window == nil {
-            let w = NSWindow(contentViewController: NSHostingController(rootView: view))
-            w.title = title
-            w.styleMask = [.titled, .closable]
-            w.isReleasedWhenClosed = false
-            w.center()
-            window = w
-        }
+    private func makeWindow<V: View>(_ view: V, title: String, style: NSWindow.StyleMask) -> NSWindow {
+        let w = NSWindow(contentViewController: NSHostingController(rootView: view))
+        w.title = title
+        w.styleMask = style
+        w.isReleasedWhenClosed = false
+        w.center()
+        return w
+    }
+
+    /// A menu bar app has to activate itself, or its window opens behind the frontmost app.
+    private func bringForward(_ window: NSWindow?) {
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
     }
