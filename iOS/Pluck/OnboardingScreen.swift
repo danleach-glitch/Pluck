@@ -40,16 +40,7 @@ struct OnboardingScreen: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                Spacer()
-                if page != pages.last {
-                    Button("Skip") { onFinish() }
-                        .font(.system(.body, weight: .medium))
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .frame(height: 44)
-            .padding(.horizontal, 20)
+            Color.clear.frame(height: 44)
 
             TabView(selection: $page) {
                 ForEach(pages, id: \.self) { p in
@@ -106,7 +97,7 @@ struct OnboardingScreen: View {
                 }
             }
         case .sync:
-            PageLayout(title: "Your Mac's copies,\non your iPhone",
+            PageLayout(title: UIDevice.current.userInterfaceIdiom == .pad ? "Sync your Mac\nand iPad" : "Sync your Mac\nand iPhone",
                        text: "With iCloud sync on here and in Pluck on your Mac, everything you copy on either shows up on both. Delete a copy and it goes everywhere.") {
                 SyncArt(on: syncEnabled)
             } footer: {
@@ -115,7 +106,7 @@ struct OnboardingScreen: View {
                     .foregroundStyle(.secondary)
             }
         case .keyboard:
-            PageLayout(title: "Type a copy anywhere",
+            PageLayout(title: "Paste text in any app",
                        text: "The Pluck keyboard shows your history in any app. Tap a copy to type it, then switch back with the globe key.") {
                 KeyboardArt()
             } footer: {
