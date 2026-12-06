@@ -8,7 +8,7 @@ A macOS menu bar app that copies any text you select to the clipboard, and keeps
 - Click the clipboard icon in the menu bar to see recent copies. Click one (or press 1–9 with the menu open) to put it back on the clipboard.
 - Normal ⌘C copies are recorded too. Items marked concealed (password managers) are skipped.
 
-Menu options: Copy on Select, ⌘C fallback for apps that don't expose their selection, Open at Login, Clear History.
+Settings (menu → Settings…, ⌘,): Copy on Select, ⌘C fallback for apps that hide their selection, history size, Open at Login, Accessibility status. About Pluck shows the version.
 
 ## Build
 
