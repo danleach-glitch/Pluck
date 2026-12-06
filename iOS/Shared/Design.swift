@@ -44,7 +44,118 @@ extension Color {
     /// The history list: flat white by day, black by night (no grey cards).
     static let flat = dynamic(.white, nightUI)
     /// Night: a soft near-black (pure black was too harsh).
-    static let nightUI = UIColor(red: 0.075, green: 0.078, blue: 0.094, alpha: 1)
+    static let nightUI = UIColor(red: 0.09, green: 0.094, blue: 0.11, alpha: 1)
+
+    // Paper (as on the Mac): hairlines, not boxes; yellow as a highlighter.
+    /// Hairlines between rows and under the search.
+    static let paperLine = dynamic(UIColor(red: 0.925, green: 0.925, blue: 0.937, alpha: 1),
+                                   UIColor(red: 0.149, green: 0.153, blue: 0.176, alpha: 1))
+    /// The copy on the clipboard: solid yellow by day, a lifted grey at night.
+    static let paperSelected = dynamic(yellowUI, UIColor(red: 0.149, green: 0.153, blue: 0.176, alpha: 1))
+    /// The full stop in "Pluck." and the pin: deep yellow on white, Pluck yellow at night.
+    static let paperDot = dynamic(UIColor(red: 0.85, green: 0.68, blue: 0, alpha: 1), yellowUI)
+}
+
+/// "Pluck." on paper: Black weight, tight tracking, a yellow full stop.
+struct PaperWordmark: View {
+    var size: CGFloat = 30
+    var body: some View {
+        (Text("Pluck") + Text(".").foregroundColor(.paperDot))
+            .font(.system(size: size, weight: .black))
+            .tracking(-size * 0.045)
+            .accessibilityLabel("Pluck")
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A filter or tab as a word: the active one is bold with a highlighter
+/// stroke under it by day, and bold yellow at night.
+struct PaperFilterLabel: View {
+    let title: String
+    let on: Bool
+    var size: CGFloat = 15
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        Text(title)
+            .font(.system(size: size, weight: on ? .bold : .regular))
+            .foregroundStyle(on ? (scheme == .dark ? Color.pluckYellow : Color.primary) : Color.secondary)
+            .background(alignment: .bottom) {
+                if on && scheme == .light {
+                    Rectangle().fill(Color.pluckYellow.opacity(0.9))
+                        .frame(height: size * 0.5)
+                        .padding(.horizontal, -1)
+                }
+            }
+            .contentShape(Rectangle())
+    }
+}
+
+/// "On clipboard" in full Pluck yellow: a yellow tag by day (ink on the yellow
+/// row), a yellow dot and yellow words at night.
+struct OnClipboardMark: View {
+    var onYellow = false
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        if scheme == .dark {
+            HStack(spacing: 4) {
+                Circle().fill(Color.pluckYellow).frame(width: 6, height: 6)
+                Text("On clipboard").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.pluckYellow)
+            }
+        } else {
+            Text("On clipboard")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(onYellow ? Color.pluckYellow : Color.onYellow)
+                .padding(.horizontal, 6).padding(.vertical, 1.5)
+                .background(RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .fill(onYellow ? Color.ink : Color.pluckYellow))
+        }
+    }
+}
+
+/// A note with a yellow edge, and its action as a word.
+struct PaperNote: View {
+    let text: String
+    var title: String? = nil
+    let action: String
+    let perform: () -> Void
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                if let title { Text(title).font(.system(.subheadline, weight: .semibold)) }
+                Text(text).font(.footnote).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 6)
+            Button(action, action: perform)
+                .font(.system(.subheadline, weight: .bold))
+                .foregroundStyle(Color.primary)
+                .buttonStyle(.plain)
+        }
+        .padding(.vertical, 10)
+        .padding(.leading, 14)
+        .overlay(alignment: .leading) { Rectangle().fill(Color.pluckYellow).frame(width: 3) }
+    }
+}
+
+/// Paper buttons: a word in a hairline capsule (red words for destructive ones).
+struct PaperButtonStyle: ButtonStyle {
+    var destructive = false
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(destructive ? Color.red : Color.primary)
+            .padding(.horizontal, 14)
+            .frame(height: 34)
+            .background(Capsule().fill(Color.primary.opacity(configuration.isPressed ? 0.08 : 0)))
+            .overlay(Capsule().strokeBorder(Color.primary.opacity(0.18), lineWidth: 1))
+            .contentShape(Capsule())
+            .opacity(enabled ? 1 : 0.4)
+    }
 }
 
 /// Where a copy came from. Mac apps aren't installed here, so the name and

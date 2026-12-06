@@ -30,30 +30,24 @@ struct HistoryScreen: View {
             ScrollViewReader { proxy in
             List {
                 if !syncEnabled, store.sync != nil, query.isEmpty {
-                    Section { syncPrompt }
+                    syncPrompt
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
-                        .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 0, trailing: 16))
+                        .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 10, trailing: 20))
                 }
 
-                let pinned = results.filter(\.pinned)
-                let recent = results.filter { !$0.pinned }
-                if !pinned.isEmpty {
-                    Section { ForEach(pinned) { row($0) } } header: { sectionLabel("Pinned") }
-                }
-                if !recent.isEmpty {
-                    Section { ForEach(recent) { row($0) } } header: { if !pinned.isEmpty { sectionLabel("Recent") } }
-                }
+                // Rows on paper, a hairline between each; pinned first, with a yellow pin.
+                ForEach(results.filter(\.pinned) + results.filter { !$0.pinned }) { row($0) }
                 if results.isEmpty {
-                    Section { emptyState }
+                    emptyState
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                 }
                 Color.clear.frame(height: 70).listRowBackground(Color.clear).listRowSeparator(.hidden)
             }
             .listStyle(.plain)
-            // The first section sits close under the header.
-            .contentMargins(.top, 2, for: .scrollContent)
+            .environment(\.defaultMinListRowHeight, 0)
+            .contentMargins(.top, 0, for: .scrollContent)
             .scrollContentBackground(.hidden)
             // iPad: one readable column, not the full width of the screen.
             .frame(maxWidth: Layout.columnWidth)
@@ -90,41 +84,34 @@ struct HistoryScreen: View {
 
     // MARK: Header
 
-    /// The bold header from the website: a yellow block (black at night) with
-    /// the wordmark, sync status, Settings and search.
+    /// Paper: "Pluck." with the sync status and Settings, an underlined search
+    /// line, then the type filters as words. No blocks of colour.
     private var headerBand: some View {
-        VStack(spacing: 12) {
-            HStack(alignment: .center, spacing: 10) {
-                Wordmark(size: 44)
-                statusPill
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center, spacing: 12) {
+                PaperWordmark(size: 32)
                 Spacer()
+                if let sync = store.sync, syncEnabled { SyncStatusText(sync: sync) }
                 Button { showSettings = true } label: {
-                    Image(systemName: "gearshape.fill")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(Color.pluckYellow)
-                        .frame(width: 38, height: 38)
-                        .background(Circle().fill(Color.bandChip))
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 19))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 36, height: 36)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Settings")
             }
-            SearchField(text: $query, focused: $searchFocused, fill: .onBandField)
-            kindFilters.padding(.top, 4)
+            SearchField(text: $query, focused: $searchFocused)
+                .padding(.top, 6)
+            kindFilters.padding(.top, 14)
         }
         .padding(.horizontal, 20)
-        .padding(.top, 6)
+        .padding(.top, 4)
         .padding(.bottom, 12)
         .frame(maxWidth: Layout.columnWidth)
         .frame(maxWidth: .infinity)
-        .background(Color.band.ignoresSafeArea(edges: .top))
-    }
-
-    @ViewBuilder private var statusPill: some View {
-        if let sync = store.sync, syncEnabled {
-            SyncPill(sync: sync)
-        } else {
-            BandPill(text: "On this device only", dot: Color(white: 0.6))
-        }
+        .overlay(alignment: .bottom) { Rectangle().fill(Color.paperLine).frame(height: 1) }
     }
 
     // MARK: Rows
@@ -137,13 +124,13 @@ struct HistoryScreen: View {
             show(entry.isImage ? "Image copied" : "Copied")
         } label: {
             ClipRow(store: store, entry: entry, onClipboard: store.isOnClipboard(entry))
-                // On solid yellow the text stays ink, day and night.
-                .environment(\.colorScheme, store.isOnClipboard(entry) ? .light : colorScheme)
         }
-        .buttonStyle(RowButtonStyle(onClipboard: store.isOnClipboard(entry)))
-        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-        .listRowSeparator(.hidden)
-        .listRowBackground(Color.clear)
+        .buttonStyle(RowButtonStyle())
+        .listRowInsets(EdgeInsets())
+        .listRowSeparatorTint(Color.paperLine)
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+        // The copy on the clipboard: solid yellow by day, lifted grey at night.
+        .listRowBackground(store.isOnClipboard(entry) ? Color.paperSelected : Color.clear)
         // Icons only (VoiceOver still reads the names). Explicit tints, or the
         // app's yellow accent would colour Delete.
         .swipeActions(edge: .trailing) {
@@ -171,51 +158,29 @@ struct HistoryScreen: View {
         }
     }
 
-    private func sectionLabel(_ text: String) -> some View {
-        SectionTag(text: text).textCase(nil)
-    }
-
     // MARK: Prompts
 
     private var syncPrompt: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "icloud")
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 30, height: 30)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.blue.gradient))
-            VStack(alignment: .leading, spacing: 6) {
-                Text("See your Mac's copies here").font(.system(.subheadline, weight: .semibold))
-                Text("Turn on iCloud sync here and in Pluck on your Mac. Copies are encrypted with a key only your devices have.")
-                    .font(.footnote).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Button("Turn On iCloud Sync") { syncEnabled = true }
-                    .buttonStyle(YellowButtonStyle())
-                    .padding(.top, 4)
-            }
-        }
-        .padding(14)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.blue.opacity(0.08)))
+        PaperNote(text: "Turn on iCloud sync here and in Pluck on your Mac. Copies are encrypted with a key only your devices have.",
+                  title: "See your Mac's copies here", action: "Turn on") { syncEnabled = true }
     }
 
     private var emptyState: some View {
-        VStack(spacing: 8) {
-            Image(systemName: query.isEmpty ? "doc.on.clipboard" : "magnifyingglass")
-                .font(.system(size: 30, weight: .light))
-                .foregroundStyle(.tertiary)
-            Text(!query.isEmpty ? "No copies match “\(query)”"
-                 : kindFilter.map { "No \(Self.filterName($0).lowercased()) yet" } ?? "Nothing copied yet")
-                .font(.system(.subheadline, weight: .medium))
-            if query.isEmpty, kindFilter == nil {
-                Text(syncEnabled ? "Copies from your Mac show up here. Copy something on this device, then tap Add to Pluck to save it."
-                                 : "Copy something, then tap Add to Pluck to save it. Or share text to Pluck from any app.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            }
+        VStack(alignment: .leading, spacing: 8) {
+            Text(!query.isEmpty ? "No matches."
+                 : kindFilter.map { "No \(Self.filterName($0).lowercased()) yet." } ?? "Nothing yet.")
+                .font(.system(size: 28, weight: .black))
+                .tracking(-1)
+            Text(!query.isEmpty ? "Nothing you copied contains “\(query)”."
+                 : syncEnabled ? "Copies from your Mac show up here. Copy something on this device, then tap Add to Pluck to save it."
+                 : "Copy something, then tap Add to Pluck to save it. Or share text to Pluck from any app.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 50)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 20)
+        .padding(.top, 36)
     }
 
     // MARK: Type filters
@@ -234,10 +199,10 @@ struct HistoryScreen: View {
     /// All, Text, Links, Images, Files: pills under the search, on the header block.
     private var kindFilters: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                filterPill("All", symbol: nil, on: kindFilter == nil) { kindFilter = nil }
+            HStack(spacing: 22) {
+                filterPill("All", on: kindFilter == nil) { kindFilter = nil }
                 ForEach(Self.filterKinds, id: \.self) { kind in
-                    filterPill(Self.filterName(kind), symbol: nil, on: kindFilter == kind) {
+                    filterPill(Self.filterName(kind), on: kindFilter == kind) {
                         kindFilter = kindFilter == kind ? nil : kind
                     }
                 }
@@ -246,18 +211,13 @@ struct HistoryScreen: View {
         .scrollClipDisabled()
     }
 
-    private func filterPill(_ title: String, symbol: String?, on: Bool, action: @escaping () -> Void) -> some View {
+    private func filterPill(_ title: String, on: Bool, action: @escaping () -> Void) -> some View {
         Button {
             withAnimation(.snappy(duration: 0.2)) { action() }
             UISelectionFeedbackGenerator().selectionChanged()
         } label: {
-            HStack(spacing: 5) {
-                if let symbol { Image(systemName: symbol).font(.system(size: 12, weight: .heavy)) }
-                Text(title).font(.system(size: 14, weight: .heavy))
-            }
-            .foregroundStyle(on ? Color.onAction : Color.onBand)
-            .padding(.horizontal, 15).frame(height: 32)
-            .background(Capsule().fill(on ? Color.action : Color.onBand.opacity(0.12)))
+            PaperFilterLabel(title: title, on: on)
+                .padding(.vertical, 4)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
@@ -363,48 +323,40 @@ private struct PillLabelStyle: LabelStyle {
     }
 }
 
-/// The header pill while sync is on: green when up to date, like the Mac's "Active".
-struct SyncPill: View {
+/// Sync at a glance in the header: a coloured dot and a word.
+struct SyncStatusText: View {
     @ObservedObject var sync: CloudSync
 
     var body: some View {
-        switch sync.status {
-        case .upToDate: BandPill(text: "Synced", dot: .green)
-        case .syncing, .starting, .off: BandPill(text: "Syncing", dot: .blue)
-        case .noAccount: BandPill(text: "Sign in to iCloud", dot: .orange)
-        case .waitingForKey, .keyMismatch: BandPill(text: "Waiting for key", dot: .orange)
-        case .failed: BandPill(text: "Sync paused", dot: .orange)
-        case .unavailable: BandPill(text: "On this device only", dot: Color(white: 0.6))
+        let (text, color) = look
+        HStack(spacing: 6) {
+            Circle().fill(color).frame(width: 7, height: 7)
+            Text(text).font(.footnote).foregroundStyle(.secondary)
         }
-    }
-}
-
-/// Status on the header block: a dot and a word on an ink (charcoal) pill.
-struct BandPill: View {
-    let text: String
-    let dot: Color
-    var body: some View {
-        HStack(spacing: 5) {
-            Circle().fill(dot).frame(width: 7, height: 7)
-            Text(text).font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
-        }
-        .padding(.horizontal, 10).frame(height: 26)
-        .background(Capsule().fill(Color.bandChip))
         .fixedSize()
+    }
+
+    private var look: (String, Color) {
+        switch sync.status {
+        case .upToDate: ("Synced", .green)
+        case .syncing, .starting, .off: ("Syncing", .blue)
+        case .noAccount: ("Sign in to iCloud", .orange)
+        case .waitingForKey, .keyMismatch: ("Waiting for key", .orange)
+        case .failed: ("Sync paused", .orange)
+        case .unavailable: ("On this device only", .secondary)
+        }
     }
 }
 
 struct SearchField: View {
     @Binding var text: String
     var focused: FocusState<Bool>.Binding
-    var fill: Color = Color.primary.opacity(0.06)
 
     var body: some View {
+        // Paper: an underlined line, no box.
         HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(.secondary)
             TextField("Search copies", text: $text)
+                .font(.system(size: 19))
                 .focused(focused)
                 .submitLabel(.search)
                 .autocorrectionDisabled()
@@ -416,24 +368,19 @@ struct SearchField: View {
                 .accessibilityLabel("Clear search")
             }
         }
-        .padding(.horizontal, 12)
-        .frame(height: 42)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(fill))
+        .frame(height: 44)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(text.isEmpty ? Color.paperLine : Color.primary).frame(height: 1.5)
+        }
     }
 }
 
-/// Highlights a row while it's pressed, like a hovered row on the Mac.
-/// Each copy is a card with a fine border; the one on the clipboard is solid
-/// Pluck yellow, like a highlighter.
+/// A faint wash while a row is pressed.
 private struct RowButtonStyle: ButtonStyle {
-    let onClipboard: Bool
     func makeBody(configuration: Configuration) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
         configuration.label
-            .background(shape.fill(onClipboard ? Color.pluckYellow : Color.flat))
-            .overlay(shape.fill(Color.primary.opacity(configuration.isPressed ? 0.07 : 0)))
-            .overlay(shape.strokeBorder(Color.primary.opacity(onClipboard ? 0 : 0.14), lineWidth: 1))
-            .contentShape(.contextMenuPreview, shape)
+            .background(Color.primary.opacity(configuration.isPressed ? 0.06 : 0))
+            .contentShape(.contextMenuPreview, Rectangle())
     }
 }
 
@@ -442,47 +389,58 @@ struct ClipRow: View {
     let entry: ClipEntry
     let onClipboard: Bool
     @State private var thumbnail: UIImage?
+    @Environment(\.colorScheme) private var scheme
+
+    /// On the clipboard by day: solid yellow, so ink text.
+    private var yellowRow: Bool { onClipboard && scheme == .light }
+    private var ink: Color { yellowRow ? Color.onYellow : Color.primary }
+    private var mute: Color { yellowRow ? Color.onYellow.opacity(0.6) : Color.secondary }
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            KindTile(kind: entry.kind, size: 30, inverted: onClipboard)
-            VStack(alignment: .leading, spacing: 5) {
+            Image(systemName: KindTile.symbol(for: entry.kind))
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(mute)
+                .frame(width: 18)
+                .padding(.top, 3)
+            VStack(alignment: .leading, spacing: 4) {
                 if let image = entry.image {
                     imagePreview(image)
                 } else {
                     titleText
                         .font(.system(size: 16))
                         .lineLimit(2)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(ink)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .multilineTextAlignment(.leading)
                 }
                 HStack(spacing: 6) {
-                    if onClipboard { YellowTag(text: "NOW", inverted: true) }
+                    if onClipboard { OnClipboardMark(onYellow: yellowRow) }
                     Text(entry.meta)
                 }
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
+                .font(.system(size: 13))
+                .foregroundStyle(mute)
                 .lineLimit(1)
             }
             if entry.pinned {
                 Image(systemName: "pin.fill")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.orange)
+                    .font(.system(size: 12, weight: .semibold))
+                    .rotationEffect(.degrees(45))
+                    .foregroundStyle(yellowRow ? Color.onYellow : Color.paperDot)
                     .padding(.top, 3)
                     .accessibilityLabel("Pinned")
             }
         }
         .accessibilityValue(onClipboard ? "On the clipboard" : "")
-        .padding(.horizontal, 14)
-        .padding(.vertical, 11)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 12)
         .contentShape(Rectangle())
     }
 
     /// Links show their host, with the rest of the address dimmed.
     private var titleText: Text {
         if let link = entry.linkParts {
-            return Text(link.host) + Text(link.rest).foregroundColor(.secondary)
+            return Text(link.host) + Text(link.rest).foregroundColor(mute)
         }
         return Text(ClipboardHistory.menuTitle(for: entry.text, maxLength: 220))
     }

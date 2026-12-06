@@ -116,15 +116,11 @@ struct KeyboardView: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            // The same space above the header (to the keyboard's rounded top)
-            // as below it (to the first copy), so it sits in the middle of its band.
-            // An ink bar across the top, like the website's navigation.
+            // Paper, as in the app: "Pluck." and Save Clipboard, no bar of colour.
             topBar
-                .padding(.vertical, 10)
-                .padding(.horizontal, 6)
-                .background(Color.ink)
-                .padding(.horizontal, -6)
+                .padding(.top, 8)
                 .padding(.bottom, 2)
+                .padding(.horizontal, 6)
             if !model.fullAccess {
                 fullAccessHelp
             } else if model.entries.isEmpty {
@@ -153,24 +149,14 @@ struct KeyboardView: View {
 
     private var topBar: some View {
         HStack(spacing: 8) {
-            HStack(spacing: 6) {
-                Image("Logo")
-                    .resizable()
-                    .frame(width: 24, height: 24)
-                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                Wordmark(size: 21, color: .pluckYellow)
-            }
-            .padding(.leading, 6)
+            PaperWordmark(size: 21)
+                .padding(.leading, 2)
             Spacer()
             if model.fullAccess {
                 Button(action: model.saveClipboard) {
-                    Label("Save Clipboard", systemImage: "plus")
-                        .font(.system(size: 13, weight: .heavy))
-                        .foregroundStyle(Color.onYellow)
-                        .padding(.horizontal, 12).frame(height: 30)
-                        .background(Capsule().fill(Color.pluckYellow))
+                    Label("Save clipboard", systemImage: "plus")
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PaperButtonStyle())
             }
         }
         .frame(height: 30)
@@ -194,21 +180,17 @@ struct KeyboardView: View {
     }
 
     private var filterBar: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 18) {
             ForEach(model.filters) { f in
-                let on = model.filter == f
                 Button { model.filter = f } label: {
-                    Text(f.rawValue)
-                        .font(.system(size: 13, weight: .heavy))
-                        .foregroundStyle(on ? Color.onAction : Color.primary)
-                        .padding(.horizontal, 12).frame(height: 28)
-                        .background(Capsule().fill(on ? Color.action : Color.primary.opacity(0.08)))
+                    PaperFilterLabel(title: f.rawValue, on: model.filter == f, size: 14)
+                        .padding(.vertical, 4)
                 }
                 .buttonStyle(.plain)
             }
             Spacer()
         }
-        .padding(.horizontal, 2)
+        .padding(.horizontal, 6)
     }
 
     private var fullAccessHelp: some View {
@@ -228,7 +210,7 @@ struct KeyboardView: View {
         VStack(spacing: 6) {
             Image(systemName: "doc.on.clipboard").font(.system(size: 24, weight: .light)).foregroundStyle(.tertiary)
             Text("Nothing copied yet").font(.system(size: 15, weight: .semibold))
-            Text("Copy something, then tap Save Clipboard. With iCloud sync on, copies from your Mac show up here too.")
+            Text("Copy something, then tap Save clipboard. With iCloud sync on, copies from your Mac show up here too.")
                 .font(.system(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
         .padding(.horizontal, 20)
@@ -290,7 +272,11 @@ private struct KeyboardClipRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
-            KindTile(kind: entry.kind, size: 24)
+            Image(systemName: KindTile.symbol(for: entry.kind))
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(.secondary)
+                .frame(width: 16)
+                .padding(.top, 3)
             VStack(alignment: .leading, spacing: 2) {
                 if let image = entry.image {
                     Label("Image \(image.dimensions)", systemImage: "photo")
@@ -304,19 +290,19 @@ private struct KeyboardClipRow: View {
                 Text(entry.meta).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 0)
+            // Pinned: a yellow pin, as in the app.
+            if entry.pinned {
+                Image(systemName: "pin.fill")
+                    .font(.system(size: 11, weight: .semibold))
+                    .rotationEffect(.degrees(45))
+                    .foregroundStyle(Color.paperDot)
+                    .padding(.top, 3)
+                    .accessibilityLabel("Pinned")
+            }
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        // Pinned copies get a yellow edge.
-        .overlay(alignment: .leading) {
-            if entry.pinned {
-                UnevenRoundedRectangle(topLeadingRadius: 8, bottomLeadingRadius: 8, style: .continuous)
-                    .fill(Color.pluckYellow)
-                    .frame(width: 5)
-                    .accessibilityLabel("Pinned")
-            }
-        }
         .contentShape(Rectangle())
     }
 }

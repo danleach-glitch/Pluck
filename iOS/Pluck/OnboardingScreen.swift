@@ -56,9 +56,10 @@ struct OnboardingScreen: View {
                 .padding(.horizontal, 28)
                 .padding(.bottom, 12)
         }
-        .background(Color.band.ignoresSafeArea())
-        .foregroundStyle(Color.onBand)
-        .tint(.onBand)
+        // Paper: white by day, near-black at night, as in the rest of the app.
+        .background(Color.flat.ignoresSafeArea())
+        .foregroundStyle(Color.primary)
+        .tint(.primary)
         #if DEBUG
         .task {
             guard ProcessInfo.processInfo.arguments.contains("-PluckOnboardingDemoSync") else { return }
@@ -167,7 +168,7 @@ struct OnboardingScreen: View {
     private func secondary(_ title: String, action: @escaping () -> Void) -> some View {
         Button(title, action: action)
             .font(.system(.body, weight: .bold))
-            .foregroundStyle(Color.onBand.opacity(0.7))
+            .foregroundStyle(Color.secondary)
             .frame(height: 36)
     }
 
@@ -175,7 +176,7 @@ struct OnboardingScreen: View {
         HStack(spacing: 7) {
             ForEach(pages, id: \.self) { p in
                 Capsule()
-                    .fill(p == page ? Color.onBand : Color.onBand.opacity(0.25))
+                    .fill(p == page ? Color.primary : Color.primary.opacity(0.2))
                     .frame(width: p == page ? 24 : 8, height: 8)
             }
         }
