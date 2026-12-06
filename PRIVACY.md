@@ -1,0 +1,36 @@
+# Privacy policy
+
+*Last updated 6 December 2026*
+
+Pluck is a Mac app that copies the text you select and keeps a history of your copies. It's built so that what you copy stays on your Mac.
+
+## What Pluck collects
+
+Nothing. Pluck has no accounts, no analytics, no crash reporting and no advertising. The developer never receives anything you copy, select or type.
+
+## What stays on your Mac
+
+- **Your copy history.** Saved encrypted (AES-256-GCM) in Pluck's own folder on your Mac. The encryption key is kept in your Keychain and never leaves your Mac. You can clear the history, or have older copies deleted automatically, in Settings.
+- **Your settings**, such as excluded apps, saved in Pluck's preferences on your Mac.
+
+## What Pluck never reads or saves
+
+- Text in password fields.
+- Copies that apps mark as concealed, such as those from password managers.
+- Anything in an app you've excluded.
+
+## Network
+
+The Mac App Store version of Pluck makes no network connections. The version downloaded from GitHub can check for updates, only if you allow it: it downloads a list of versions from GitHub and sends nothing you've copied.
+
+## Accessibility access
+
+Pluck asks for Accessibility access so it can read the text you select and, if you turn it on, press ⌘C for you in apps that don't share their selection. It uses that access for nothing else.
+
+## The macOS clipboard
+
+Like any copy, text Pluck copies is on the macOS clipboard, which other apps can read. If Universal Clipboard is on, macOS may share it with your other Apple devices. This is how macOS works, not something Pluck controls.
+
+## Contact
+
+Questions about privacy: open an issue at https://github.com/danleach-glitch/Pluck/issues, or report a security problem privately at https://github.com/danleach-glitch/Pluck/security/advisories/new.
