@@ -1,35 +1,120 @@
-# Pluck
+<p align="center">
+  <img src="docs/icon.png" width="128" height="128" alt="Pluck app icon">
+</p>
 
-A macOS menu bar app that copies any text you select to the clipboard, and keeps a history of recent copies.
+<h1 align="center">Pluck</h1>
 
-## Use
+<p align="center">
+  Select text anywhere on your Mac and it's already copied.<br>
+  Recent copies wait in the menu bar.
+</p>
 
-- Select text anywhere (drag, double-click a word, triple-click a line, or shift-click). It's on the clipboard.
-- Click the menu bar icon for the history panel: type to search, ↑↓ and Return to copy, ⌘1–9 for the first nine, Esc to close. Hover a copy to pin or delete it. Each copy shows the app it came from and when.
-- The panel's switch turns Pluck off (nothing copied or saved, icon dims). "Disable in <app>" excludes the app you were just using.
-- Normal ⌘C copies are recorded too. Items marked concealed (password managers) are skipped.
+<p align="center">
+  <img src="docs/demo.gif" width="720" alt="Selecting text in an app, then picking it from Pluck's history panel">
+</p>
 
-Settings (gear in the panel, or ⌘,) has two tabs. General: copy on select, ⌘C fallback for apps that hide their selection, history size, Clear History (pinned copies are kept), Open at Login. Excluded Apps: a searchable list, with Add App to pick from open or installed apps. Password managers are excluded by default.
+Pluck is a small, open-source menu bar app for macOS. It copies any text you select, with no ⌘C needed, and keeps a searchable history of what you've copied. It never connects to the internet, and your history is encrypted on disk.
 
-## Build
+## Features
 
-```sh
-./build-app.sh            # creates dist/Pluck.app
-swift test                # runs the history tests
-swift tools/make-icon.swift   # regenerates Resources/AppIcon.icns
-```
+**Copy on select**
+- Drag across text, double-click a word, triple-click a line or shift-click to extend a selection. It's on the clipboard.
+- Works in apps that share their selection with macOS (most do). For apps that don't, Pluck can press ⌘C for you. You can turn this off.
 
-Move `dist/Pluck.app` to `/Applications` and open it. On first launch, allow it under **System Settings → Privacy & Security → Accessibility**. The build is ad-hoc signed, so after rebuilding you may need to remove and re-add it there.
+**History panel**
+- Click the menu bar icon to see recent copies, newest first.
+- Each copy shows the app it came from and when.
+- Type to search. Press ↑ ↓ and Return to copy, ⌘1–⌘9 for the first nine, and Esc to close.
+- Pin copies you reuse. Pinned copies stay at the top and are never cleared or deleted automatically.
+- The copy that's on the clipboard now is marked with a yellow dot.
+- Your normal ⌘C copies are saved too.
 
-## How it works
-
-- `SelectionWatcher` listens for mouse-up after a drag or multi-click, then reads the focused element's selected text over the Accessibility API. If the app doesn't support that, it sends ⌘C (optional).
-- `PasteboardMonitor` polls the clipboard and adds new text to the history.
-- History is stored as JSON in `UserDefaults` (`entries`); the size limit applies to unpinned copies.
+**Control**
+- Turn Pluck off everywhere with one switch, or disable it in the app you're using with one click.
+- Exclude any apps: search your open and installed apps and click to exclude them. Password managers are excluded from the start.
+- Keep 10, 25, 50 or 100 copies, and delete older copies after an hour, a day, 7 days or 30 days.
+- Open at login.
 
 ## Privacy and security
 
-- History is saved encrypted (AES-GCM) in `~/Library/Application Support/Pluck/history.sealed`, readable only by you (0600) and excluded from backups. The key is in your login Keychain and never leaves this Mac.
-- Settings → Delete copies can remove unpinned copies after 1 hour, 1 day, 7 or 30 days.
-- Never copied or saved: password fields, copies apps mark as concealed (password managers), and anything from an excluded app (copy on select or ⌘C).
-- The ⌘C fallback is only sent if the app you selected text in is still in front.
+Pluck sees everything you select, so it's built to keep that to itself.
+
+| | |
+|---|---|
+| **No network** | Pluck makes no network connections. Nothing you copy leaves your Mac. |
+| **Encrypted at rest** | History is saved with AES-256-GCM in `~/Library/Application Support/Pluck/history.sealed`. The key is random, stored in your login Keychain, and never leaves your Mac. If the file is changed, Pluck refuses to read it. |
+| **Locked-down file** | The history file is readable only by you (permissions 0600, folder 0700) and is excluded from backups, which couldn't decrypt it anyway. |
+| **Never stored on failure** | If the Keychain can't be read, history stays in memory and nothing is written to disk. |
+| **Password fields skipped** | Pluck never reads, or presses ⌘C in, a password field. |
+| **Concealed copies skipped** | Copies that apps mark as concealed or transient, such as those from password managers, are never saved. |
+| **Excluded means excluded** | In an excluded app, Pluck neither copies on select nor saves your ⌘C copies. |
+| **Safe ⌘C fallback** | The ⌘C keystroke is sent only if the app you selected text in is still in front, so it can't land in another app. |
+| **Auto-delete** | Optionally delete unpinned copies after 1 hour, 1 day, 7 days or 30 days. |
+| **Hardened runtime** | Release builds are signed with a Developer ID and use the hardened runtime. |
+
+**Permissions.** Pluck needs **Accessibility** access to read the text you select and, for the ⌘C fallback, to send that one keystroke. It uses that access for nothing else. You can check the code: [`SelectionWatcher.swift`](Sources/Pluck/SelectionWatcher.swift) holds all of it.
+
+**Worth knowing.** Copy on select puts every selection on the macOS clipboard. Other apps can read the clipboard, and if Universal Clipboard (Handoff) is on, macOS may share it with your other Apple devices. Exclude apps or turn Pluck off when you're working with sensitive text.
+
+To report a security problem, see [SECURITY.md](SECURITY.md).
+
+## Install
+
+**Requirements:** macOS 15 or later.
+
+### Download
+Download the latest `Pluck.zip` from [Releases](../../releases), unzip it, and move **Pluck** to your Applications folder.
+
+### Build from source
+You need Xcode 16 or later (Swift 6).
+
+```sh
+git clone <this repository>
+cd Pluck
+./build-app.sh        # builds dist/Pluck.app
+swift test            # runs the test suite
+```
+
+`build-app.sh` signs with your Developer ID certificate if it finds one, and otherwise signs ad hoc. With an ad hoc signature, macOS treats each rebuild as a new app, so you'll need to grant Accessibility again after rebuilding.
+
+### First launch
+1. Open Pluck. Its icon appears in the menu bar.
+2. When macOS asks, open **System Settings → Privacy & Security → Accessibility** and turn on **Pluck**.
+3. Select some text anywhere, then click the Pluck icon.
+
+## Keyboard shortcuts
+
+In the history panel:
+
+| Key | Action |
+|---|---|
+| Type | Search copies |
+| ↑ ↓ | Move the selection |
+| Return | Copy the selected item and close |
+| ⌘1 – ⌘9 | Copy one of the first nine items |
+| ⌘, | Open Settings |
+| Esc | Close |
+
+## How it works
+
+| File | What it does |
+|---|---|
+| `SelectionWatcher` | Watches for mouse-ups that usually mean a selection (a drag, double-click, triple-click or shift-click), then reads the focused element's selected text through the Accessibility API. |
+| `PasteboardMonitor` | Checks the clipboard for new text and skips concealed or transient copies. |
+| `PluckStore` | Holds history, settings and exclusions, and saves history through `HistoryStorage`. |
+| `HistoryStorage` and `HistoryVault` | Encrypt history with CryptoKit and keep the key in the Keychain. |
+| `PluckCore` | The testable logic: history, exclusions, password-field detection and encryption. |
+
+The UI is SwiftUI, hosted in AppKit windows. There are no third-party dependencies.
+
+```sh
+swift tools/make-icon.swift   # redraws Resources/AppIcon.icns
+```
+
+## Contributing
+
+Issues and pull requests are welcome. Please run `swift test` before opening a pull request, and add a test for any change to `PluckCore`.
+
+## License
+
+[MIT](LICENSE)
