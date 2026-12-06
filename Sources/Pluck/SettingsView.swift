@@ -35,7 +35,16 @@ extension Color {
     /// Flat surfaces (panel, Settings): white by day, black by night, no grey cards.
     static let flat = dynamic(.white, nightNS)
     /// Night: a soft near-black (pure black was too harsh).
-    private static let nightNS = NSColor(red: 0.075, green: 0.078, blue: 0.094, alpha: 1)
+    private static let nightNS = NSColor(red: 0.09, green: 0.094, blue: 0.11, alpha: 1)
+
+    // Paper (route B1): hairlines, not boxes; yellow as a highlighter.
+    /// Hairlines between rows and under the search.
+    static let paperLine = dynamic(NSColor(red: 0.937, green: 0.937, blue: 0.949, alpha: 1),
+                                   NSColor(red: 0.141, green: 0.145, blue: 0.169, alpha: 1))
+    /// The selected copy: solid yellow by day, a lifted grey at night.
+    static let paperSelected = dynamic(yellowNS, NSColor(red: 0.149, green: 0.153, blue: 0.176, alpha: 1))
+    /// The full stop in "Pluck.": deep yellow on white, Pluck yellow at night.
+    static let paperDot = dynamic(NSColor(red: 0.85, green: 0.68, blue: 0, alpha: 1), yellowNS)
 }
 
 /// What a copy is (text, link, image, files) as a yellow tile with an ink
@@ -74,6 +83,39 @@ struct Wordmark: View {
             .font(.system(size: size, weight: .black))
             .tracking(-size * 0.05)
             .foregroundStyle(color)
+    }
+}
+
+/// "Pluck." on paper: Black weight, tight tracking, a yellow full stop.
+struct PaperWordmark: View {
+    var size: CGFloat = 17
+    var body: some View {
+        (Text("Pluck") + Text(".").foregroundColor(.paperDot))
+            .font(.system(size: size, weight: .black))
+            .tracking(-size * 0.045)
+    }
+}
+
+/// A filter or tab as a word: the active one is bold with a highlighter
+/// stroke under it by day, and bold yellow at night.
+struct PaperFilterLabel: View {
+    let title: String
+    let on: Bool
+    var size: CGFloat = 12
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        Text(title)
+            .font(.system(size: size, weight: on ? .bold : .regular))
+            .foregroundStyle(on ? (scheme == .dark ? Color.pluckYellow : Color.primary) : Color.secondary)
+            .background(alignment: .bottom) {
+                if on && scheme == .light {
+                    Rectangle().fill(Color.pluckYellow.opacity(0.9))
+                        .frame(height: size * 0.5)
+                        .padding(.horizontal, -1)
+                }
+            }
+            .contentShape(Rectangle())
     }
 }
 
@@ -131,19 +173,17 @@ struct SettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // An ink block with the title and tabs, like the website's dark bands.
-            VStack(alignment: .leading, spacing: 18) {
+            // Paper: the title and the tabs as words, a hairline under them.
+            VStack(alignment: .leading, spacing: 16) {
                 header
                 tabBar
                     .onReceive(NotificationCenter.default.publisher(for: Self.showTab)) { note in
                         if let t = note.object as? Tab { tab = t }
                     }
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 24)
-            .padding(.bottom, 18)
-            // Yellow by day, black by night, like iPhone's Settings.
-            .background(Color.band)
+            .padding(.horizontal, 28)
+            .padding(.top, 22)
+            Rectangle().fill(Color.paperLine).frame(height: 1)
 
             VStack(alignment: .leading, spacing: 18) {
                 switch tab {
@@ -153,12 +193,14 @@ struct SettingsView: View {
                     if let sync = store.sync { SyncSettingsView(store: store, sync: sync) }
                 }
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 20)
+            .padding(.horizontal, 28)
+            .padding(.top, 16)
             .padding(.bottom, 24)
         }
         .frame(width: Self.size.width, height: Self.size.height, alignment: .top)
         .background(Color.flat)
+        // Switches: ink by day, yellow at night.
+        .tint(Color.action)
         // Drag anywhere that isn't a control to move the window.
         .gesture(WindowDragGesture())
         .onAppear(perform: refresh)
@@ -229,39 +271,24 @@ struct SettingsView: View {
     // MARK: Tabs
 
     private var tabBar: some View {
-        HStack(spacing: 6) {
-            tabButton(.general, title: "General", symbol: "slider.horizontal.3", count: nil)
-            tabButton(.excluded, title: "Excluded Apps", symbol: "hand.raised", count: visibleExcluded.count)
+        HStack(spacing: 22) {
+            tabButton(.general, title: "General", count: nil)
+            tabButton(.excluded, title: "Excluded apps", count: visibleExcluded.count)
             if store.sync != nil {
-                tabButton(.sync, title: syncOn ? "iCloud Sync (On)" : "iCloud Sync", symbol: "icloud", count: nil)
+                tabButton(.sync, title: syncOn ? "iCloud sync · On" : "iCloud sync", count: nil)
             }
+            Spacer()
         }
     }
 
-    private func tabButton(_ value: Tab, title: String, symbol: String, count: Int?) -> some View {
-        let selected = tab == value
-        return Button {
+    /// A tab as a word, with the highlighter under the active one.
+    private func tabButton(_ value: Tab, title: String, count: Int?) -> some View {
+        Button {
             withAnimation(.easeOut(duration: 0.15)) { tab = value }
         } label: {
-            HStack(spacing: 7) {
-                Image(systemName: symbol).font(.system(size: 13, weight: .semibold))
-                Text(title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                if let count, count > 0 {
-                    Text("\(count)")
-                        .font(.system(size: 11, weight: .bold))
-                        .monospacedDigit()
-                        .padding(.horizontal, 6).padding(.vertical, 1)
-                        .background(Capsule().fill(selected ? Color.onAction : Color.onBand.opacity(0.14)))
-                        .foregroundStyle(selected ? Color.action : Color.onBand)
-                }
-            }
-            .font(.system(size: 13, weight: .heavy))
-            .foregroundStyle(selected ? Color.onAction : Color.onBand)
-            .padding(.horizontal, 12)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 9)
-            .background(Capsule().fill(selected ? Color.action : Color.onBand.opacity(0.12)))
-            .contentShape(Rectangle())
+            PaperFilterLabel(title: count.map { $0 > 0 ? "\(title) · \($0)" : title } ?? title,
+                             on: tab == value, size: 13)
+                .padding(.bottom, 10)
         }
         .buttonStyle(.plain)
     }
@@ -269,15 +296,11 @@ struct SettingsView: View {
     // MARK: Header
 
     private var header: some View {
-        HStack(spacing: 14) {
-            Image(nsImage: NSApp.applicationIconImage)
-                .resizable().frame(width: 56, height: 56)
-                .saturation(enabled ? 1 : 0)
+        HStack(alignment: .top, spacing: 14) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Settings")
-                    .font(.system(size: 34, weight: .black))
-                    .tracking(-1.6)
-                    .foregroundStyle(Color.onBand)
+                    .font(.system(size: 30, weight: .black))
+                    .tracking(-1.3)
                 statusPill
             }
             Spacer()
@@ -400,13 +423,13 @@ struct SettingsView: View {
                     }
                     ForEach(Array(rows.enumerated()), id: \.element.id) { index, app in
                         ExcludedAppRow(bundleID: app.id) { setExcluded(excluded.filter { $0 != app.id }) }
-                        if index < rows.count - 1 { Divider().padding(.leading, 52) }
+                        if index < rows.count - 1 { Rectangle().fill(Color.paperLine).frame(height: 1) }
                     }
                 }
             }
             .frame(maxHeight: .infinity)
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.12)))
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(Color.paperLine, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
     }
@@ -457,11 +480,11 @@ struct SettingsView: View {
     // MARK: Layout
 
     private func group<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 2) {
             SectionTag(text: title)
-                .padding(.leading, 4)
             VStack(spacing: 0) {
                 _VariadicView.Tree(DividedLayout()) { content() }
+                Rectangle().fill(Color.paperLine).frame(height: 1)
             }
         }
     }
@@ -518,12 +541,8 @@ struct SettingRow<Trailing: View>: View {
     @ViewBuilder let trailing: () -> Trailing
 
     var body: some View {
+        // Paper: no icon tile, just the words and the control.
         HStack(spacing: 12) {
-            Image(systemName: symbol)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(glyph)
-                .frame(width: 26, height: 26)
-                .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(tint))
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
                 if let caption {
@@ -534,8 +553,7 @@ struct SettingRow<Trailing: View>: View {
             Spacer(minLength: 12)
             trailing()
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(.vertical, 11)
     }
 }
 
@@ -589,7 +607,7 @@ private struct DividedLayout: _VariadicView_MultiViewRoot {
         ForEach(children) { child in
             child
             if child.id != last {
-                Divider().padding(.leading, 52)
+                Rectangle().fill(Color.paperLine).frame(height: 1)
             }
         }
     }

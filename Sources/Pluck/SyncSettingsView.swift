@@ -23,7 +23,7 @@ struct SyncSettingsView: View {
                     Toggle("", isOn: $syncEnabled).labelsHidden().toggleStyle(.switch)
                 }
                 if syncEnabled, sync.status == .keyMismatch {
-                    Divider().padding(.leading, 52)
+                    Rectangle().fill(Color.paperLine).frame(height: 1)
                     SettingRow(symbol: "key", tint: .orange, title: "Start sync over",
                                caption: "Deletes the synced history from iCloud and makes a new key. History on each device stays.") {
                         Button("Start Over") { Task { await startOver() } }

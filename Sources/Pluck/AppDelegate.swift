@@ -37,19 +37,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 ("func syncApply(received: [ReceivedClip], removed: @escaping (ClipEntry) -> Bool)", "com.apple.dt.Xcode", 90, false),
             ].map { ClipEntry(text: $0.0, date: now.addingTimeInterval(Double(-$0.2 * 60)), appBundleID: $0.1, pinned: $0.3) }
             let selectedIndex = args.contains("-select") ? 2 : -1
-            let rows = VStack(alignment: .leading, spacing: 2) {
+            let rows = VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(demo.enumerated()), id: \.element.id) { n, entry in
                     ClipRow(entry: entry, store: self.store, number: n + 1, selected: n == selectedIndex,
                             onClipboard: entry.text == "getpluck", showNumber: args.contains("-cmd"),
                             onChoose: {}, onPin: {}, onRemove: {})
                 }
             }
-            let panelish = VStack(spacing: 0) {
-                HStack { Wordmark(size: 24); Spacer() }
-                    .padding(.horizontal, 16).frame(height: 46).background(Color.band)
-                rows.padding(8)
+            let panelish = VStack(alignment: .leading, spacing: 0) {
+                HStack { PaperWordmark(size: 17); Spacer() }
+                    .padding(.horizontal, 18).padding(.top, 14)
+                VStack(spacing: 0) {
+                    Text("Search copies").font(.system(size: 15)).foregroundStyle(.tertiary)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 7)
+                    Rectangle().fill(Color.paperLine).frame(height: 1.5)
+                }
+                .padding(.horizontal, 18).padding(.top, 8)
+                HStack(spacing: 16) {
+                    PaperFilterLabel(title: "All", on: true)
+                    ForEach(["Text", "Links", "Images", "Files"], id: \.self) { PaperFilterLabel(title: $0, on: false) }
+                }
+                .padding(.horizontal, 18).padding(.top, 10).padding(.bottom, 9)
+                rows
             }
-            .frame(width: 400).background(Color(nsColor: .windowBackgroundColor))
+            .frame(width: 400).background(Color.flat)
             let screen: AnyView = args.contains("-about") ? AnyView(AboutView(close: {}))
                 : args.contains("-settings") ? AnyView(SettingsView(store: store))
                 : AnyView(panelish)
@@ -140,7 +151,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func showAbout() {
         if aboutWindow == nil {
             let view = AboutView(close: { [weak self] in self?.aboutWindow?.orderOut(nil) })
-            let w = BorderlessCardWindow(content: view, size: NSSize(width: 340, height: 300))
+            let w = BorderlessCardWindow(content: view, size: NSSize(width: 340, height: 230))
             w.title = "About Pluck"
             // Clicking anywhere else dismisses it, like a popover.
             NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: w, queue: .main) { _ in
