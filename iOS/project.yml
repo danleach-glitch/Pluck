@@ -17,6 +17,15 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
+  configs:
+    # Debug builds use CloudKit's Development environment; Release (TestFlight,
+    # App Store) uses Production, like the Mac app.
+    Debug:
+      PLUCK_APS_ENVIRONMENT: development
+      PLUCK_CLOUDKIT_ENVIRONMENT: Development
+    Release:
+      PLUCK_APS_ENVIRONMENT: production
+      PLUCK_CLOUDKIT_ENVIRONMENT: Production
 packages:
   Pluck:
     path: ..
@@ -42,6 +51,8 @@ targets:
       path: Pluck/Info.plist
       properties:
         CFBundleDisplayName: Pluck
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.productivity
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
@@ -56,7 +67,8 @@ targets:
     entitlements:
       path: Pluck/Pluck.entitlements
       properties:
-        aps-environment: development
+        aps-environment: $(PLUCK_APS_ENVIRONMENT)
+        com.apple.developer.icloud-container-environment: $(PLUCK_CLOUDKIT_ENVIRONMENT)
         com.apple.developer.icloud-services: [CloudKit]
         com.apple.developer.icloud-container-identifiers: [iCloud.com.danleach.Pluck]
         com.apple.security.application-groups: [group.com.danleach.Pluck]
@@ -83,6 +95,8 @@ targets:
       path: Share/Info.plist
       properties:
         CFBundleDisplayName: Save to Pluck
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         PluckAppGroup: group.com.danleach.Pluck
         PluckSyncKeychainGroup: $(AppIdentifierPrefix)com.danleach.Pluck.shared
         NSExtension:
@@ -115,6 +129,8 @@ targets:
       path: Keyboard/Info.plist
       properties:
         CFBundleDisplayName: Pluck
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         PluckAppGroup: group.com.danleach.Pluck
         PluckSyncKeychainGroup: $(AppIdentifierPrefix)com.danleach.Pluck.shared
         NSExtension:

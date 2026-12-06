@@ -5,3 +5,4 @@ dist/
 dist-appstore/
 .build-appstore/
 iOS/*.xcodeproj/
+dist-ios/
