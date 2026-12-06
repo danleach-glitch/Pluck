@@ -122,11 +122,10 @@ struct SettingsScreen: View {
                     }
                 }
             }
-            .sheet(isPresented: $showAbout) {
-                // Only as tall as it needs; drag up for the whole screen.
-                AboutScreen()
-                    .presentationDetents([.height(700), .large])
-                    .presentationDragIndicator(.visible)
+            // About slides in within this sheet (no sheet on a sheet). There's no
+            // back button: swipe from the left edge, or drag down to close.
+            .navigationDestination(isPresented: $showAbout) {
+                AboutScreen().toolbar(.hidden, for: .navigationBar)
             }
             .fullScreenCover(isPresented: $showOnboarding) {
                 OnboardingScreen(store: store) { showOnboarding = false }
