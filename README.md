@@ -58,7 +58,7 @@ Pluck sees everything you select, so it's built to keep that to itself.
 
 **Worth knowing.** Copy on select puts every selection on the macOS clipboard. Other apps can read the clipboard, and if Universal Clipboard (Handoff) is on, macOS may share it with your other Apple devices. Exclude apps or turn Pluck off when you're working with sensitive text.
 
-To report a security problem, see [SECURITY.md](SECURITY.md).
+Read the full [privacy policy](PRIVACY.md). To report a security problem, see [SECURITY.md](SECURITY.md).
 
 ## Install
 
