@@ -1,5 +1,5 @@
 import AppKit
-import ServiceManagement
+import SwiftUI
 import PluckCore
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
@@ -9,30 +9,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let monitor = PasteboardMonitor()
     private var history = ClipboardHistory()
     private let defaults = UserDefaults.standard
-
-    private enum Key {
-        static let history = "history"
-        static let autoCopy = "autoCopyEnabled"
-        static let fallback = "copyFallbackEnabled"
-    }
+    private var settingsWindow: NSWindow?
+    private var aboutWindow: NSWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        defaults.register(defaults: [Key.autoCopy: true, Key.fallback: true])
-        history = ClipboardHistory(items: defaults.stringArray(forKey: Key.history) ?? [])
+        Pref.registerDefaults()
+        history = ClipboardHistory(items: defaults.stringArray(forKey: Pref.history) ?? [],
+                                   limit: defaults.integer(forKey: Pref.historyLimit))
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.button?.image = MenuBarIcon.make()
         menu.delegate = self
         statusItem.menu = menu
 
-        watcher.isEnabled = defaults.bool(forKey: Key.autoCopy)
-        watcher.useCopyFallback = defaults.bool(forKey: Key.fallback)
+        applySettings()
         watcher.start()
+        NotificationCenter.default.addObserver(self, selector: #selector(applySettings),
+                                               name: UserDefaults.didChangeNotification, object: nil)
 
         monitor.onNewText = { [weak self] text in self?.record(text) }
         monitor.start()
 
         if !AXIsProcessTrusted() { requestAccessibility() }
+    }
+
+    /// Reads the Settings values into the running app. Called on launch and whenever defaults change.
+    @objc private func applySettings() {
+        watcher.isEnabled = defaults.bool(forKey: Pref.autoCopy)
+        watcher.useCopyFallback = defaults.bool(forKey: Pref.fallback)
+        let limit = defaults.integer(forKey: Pref.historyLimit)
+        if limit != history.limit {
+            history = ClipboardHistory(items: history.items, limit: limit)
+            save()
+        }
     }
 
     // MARK: History
@@ -42,7 +51,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         save()
     }
 
-    private func save() { defaults.set(history.items, forKey: Key.history) }
+    private func save() { defaults.set(history.items, forKey: Pref.history) }
+
+    private func clearHistory() {
+        history.clear()
+        save()
+    }
 
     // MARK: Menu
 
@@ -50,9 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.removeAllItems()
 
         if !AXIsProcessTrusted() {
-            let item = NSMenuItem(title: "⚠︎ Grant Accessibility Access…", action: #selector(requestAccessibility), keyEquivalent: "")
-            item.target = self
-            menu.addItem(item)
+            menu.addItem(item("⚠︎ Grant Accessibility Access…", #selector(requestAccessibility)))
             menu.addItem(.separator())
         }
 
@@ -67,38 +79,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         for (index, text) in history.items.enumerated() {
             let key = index < 9 ? String(index + 1) : ""
-            let item = NSMenuItem(title: ClipboardHistory.menuTitle(for: text), action: #selector(copyHistoryItem(_:)), keyEquivalent: key)
-            item.keyEquivalentModifierMask = []
-            item.target = self
-            item.tag = index
-            item.toolTip = ClipboardHistory.tooltip(for: text)
+            let entry = item(ClipboardHistory.menuTitle(for: text), #selector(copyHistoryItem(_:)), key: key)
+            entry.keyEquivalentModifierMask = []
+            entry.tag = index
+            entry.toolTip = ClipboardHistory.tooltip(for: text)
             if index == 0 {
-                item.state = .on
-                item.onStateImage = MenuBarIcon.currentDot
+                entry.state = .on
+                entry.onStateImage = MenuBarIcon.currentDot
             }
-            menu.addItem(item)
+            menu.addItem(entry)
         }
 
         menu.addItem(.separator())
-        menu.addItem(toggle("Copy on Select", Key.autoCopy, #selector(toggleAutoCopy)))
-        menu.addItem(toggle("Use ⌘C in Apps Without Accessibility", Key.fallback, #selector(toggleFallback)))
-        let login = NSMenuItem(title: "Open at Login", action: #selector(toggleLogin), keyEquivalent: "")
-        login.target = self
-        login.state = SMAppService.mainApp.status == .enabled ? .on : .off
-        menu.addItem(login)
-
-        menu.addItem(.separator())
-        let clear = NSMenuItem(title: "Clear History", action: #selector(clearHistory), keyEquivalent: "")
-        clear.target = self
+        let clear = item("Clear History", #selector(clearHistoryFromMenu))
         clear.isEnabled = !history.items.isEmpty
         menu.addItem(clear)
+
+        menu.addItem(.separator())
+        menu.addItem(item("About Pluck", #selector(showAbout)))
+        menu.addItem(item("Settings…", #selector(showSettings), key: ","))
+        menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Quit Pluck", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
     }
 
-    private func toggle(_ title: String, _ key: String, _ action: Selector) -> NSMenuItem {
-        let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+    private func item(_ title: String, _ action: Selector, key: String = "") -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
         item.target = self
-        item.state = defaults.bool(forKey: key) ? .on : .off
         return item
     }
 
@@ -112,34 +118,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         record(text) // moves it to the top
     }
 
-    @objc private func toggleAutoCopy() {
-        let on = !defaults.bool(forKey: Key.autoCopy)
-        defaults.set(on, forKey: Key.autoCopy)
-        watcher.isEnabled = on
-    }
-
-    @objc private func toggleFallback() {
-        let on = !defaults.bool(forKey: Key.fallback)
-        defaults.set(on, forKey: Key.fallback)
-        watcher.useCopyFallback = on
-    }
-
-    @objc private func toggleLogin() {
-        let service = SMAppService.mainApp
-        do {
-            if service.status == .enabled { try service.unregister() } else { try service.register() }
-        } catch {
-            NSLog("Pluck: login item change failed: \(error)")
-        }
-    }
-
-    @objc private func clearHistory() {
-        history.clear()
-        save()
-    }
+    @objc private func clearHistoryFromMenu() { clearHistory() }
 
     @objc private func requestAccessibility() {
         let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
         AXIsProcessTrustedWithOptions(options)
+    }
+
+    // MARK: Windows
+
+    @objc private func showSettings() {
+        let view = SettingsView(clearHistory: { [weak self] in self?.clearHistory() })
+        present(&settingsWindow, title: "Pluck Settings", view: view)
+    }
+
+    @objc private func showAbout() {
+        present(&aboutWindow, title: "About Pluck", view: AboutView())
+    }
+
+    /// Shows a window, creating it once and reusing it after. A menu bar app has to
+    /// activate itself, or the window opens behind the frontmost app.
+    private func present<V: View>(_ window: inout NSWindow?, title: String, view: V) {
+        if window == nil {
+            let w = NSWindow(contentViewController: NSHostingController(rootView: view))
+            w.title = title
+            w.styleMask = [.titled, .closable]
+            w.isReleasedWhenClosed = false
+            w.center()
+            window = w
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        window?.makeKeyAndOrderFront(nil)
     }
 }
