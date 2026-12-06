@@ -15,6 +15,7 @@ Menu options: Copy on Select, ⌘C fallback for apps that don't expose their sel
 ```sh
 ./build-app.sh            # creates dist/Pluck.app
 swift test                # runs the history tests
+swift tools/make-icon.swift   # regenerates Resources/AppIcon.icns
 ```
 
 Move `dist/Pluck.app` to `/Applications` and open it. On first launch, allow it under **System Settings → Privacy & Security → Accessibility**. The build is ad-hoc signed, so after rebuilding you may need to remove and re-add it there.
