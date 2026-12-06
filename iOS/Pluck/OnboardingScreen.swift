@@ -86,8 +86,8 @@ struct OnboardingScreen: View {
             PageLayout(title: "Save a copy in one tap",
                        text: "iPhone doesn't let apps watch the clipboard, so you choose what Pluck keeps. Here are three ways:") {
                 VStack(spacing: 10) {
-                    WayRow(symbol: "doc.on.clipboard", tint: .indigo, title: "Paste",
-                           text: "Copy something, open Pluck, tap Paste.")
+                    WayRow(symbol: "doc.on.clipboard", tint: .indigo, title: "Add to Pluck",
+                           text: "Copy something, open Pluck, tap Add to Pluck.")
                         .reveal(0.05, dy: 0, dx: 40)
                     WayRow(symbol: "square.and.arrow.up", tint: .blue, title: "Share",
                            text: "In any app, tap Share, then Save to Pluck.")

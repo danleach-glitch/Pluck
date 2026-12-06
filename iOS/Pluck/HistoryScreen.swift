@@ -4,11 +4,13 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// The history, laid out like the Mac's menu bar panel: a header, a search
-/// field, pinned and recent copies, and Paste at the bottom.
+/// field, pinned and recent copies, and Add to Pluck at the bottom.
 struct HistoryScreen: View {
     @ObservedObject var store: PhoneStore
     @AppStorage(PhonePref.syncEnabled) private var syncEnabled = false
     @State private var query = ""
+    @State private var scrollToTop = 0
+    @Environment(\.colorScheme) private var colorScheme
     @State private var showSettings = ProcessInfo.processInfo.arguments.contains("-PluckShowSettings")
     @State private var toast: String?
     @State private var viewing: ClipEntry?
@@ -20,6 +22,7 @@ struct HistoryScreen: View {
         NavigationStack {
             VStack(spacing: 0) {
             headerBand
+            ScrollViewReader { proxy in
             List {
                 if !syncEnabled, store.sync != nil, query.isEmpty {
                     Section { syncPrompt }
@@ -49,6 +52,12 @@ struct HistoryScreen: View {
             // iPad: one readable column, not the full width of the screen.
             .frame(maxWidth: Layout.columnWidth)
             .frame(maxWidth: .infinity)
+            // A tapped copy moves to the top of the list: follow it there.
+            .onChange(of: scrollToTop) {
+                guard let first = results.first?.id else { return }
+                withAnimation(.snappy) { proxy.scrollTo(first, anchor: .top) }
+            }
+            }
             }
             .background(Color.page)
             .background { shortcuts }
@@ -116,14 +125,18 @@ struct HistoryScreen: View {
     private func row(_ entry: ClipEntry) -> some View {
         Button {
             store.copy(entry)
+            if !entry.pinned { scrollToTop += 1 }
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             show(entry.isImage ? "Image copied" : "Copied")
         } label: {
             ClipRow(store: store, entry: entry, onClipboard: store.isOnClipboard(entry))
+                // On solid yellow the text stays ink, day and night.
+                .environment(\.colorScheme, store.isOnClipboard(entry) ? .light : colorScheme)
         }
         .buttonStyle(RowButtonStyle())
         .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
-        .listRowBackground(store.isOnClipboard(entry) ? Color.clipboardTint : Color.card)
+        // The copy on the clipboard is marked in solid Pluck yellow, like a highlighter.
+        .listRowBackground(store.isOnClipboard(entry) ? Color.pluckYellow : Color.card)
         // Icons only (VoiceOver still reads the names). Explicit tints, or the
         // app's yellow accent would colour Delete.
         .swipeActions(edge: .trailing) {
@@ -186,8 +199,8 @@ struct HistoryScreen: View {
             Text(query.isEmpty ? "Nothing copied yet" : "No copies match “\(query)”")
                 .font(.system(.subheadline, weight: .medium))
             if query.isEmpty {
-                Text(syncEnabled ? "Copies from your Mac show up here. Copy something on this device, then tap Paste to save it."
-                                 : "Copy something, then tap Paste to save it. Or share text to Pluck from any app.")
+                Text(syncEnabled ? "Copies from your Mac show up here. Copy something on this device, then tap Add to Pluck to save it."
+                                 : "Copy something, then tap Add to Pluck to save it. Or share text to Pluck from any app.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -221,12 +234,28 @@ struct HistoryScreen: View {
     private var bottomBar: some View {
         HStack {
             Spacer()
-            // The system Paste button reads the clipboard without asking.
-            YellowPasteButton(types: [.image, .plainText]) { providers in
-                store.add(pasted: providers)
-                Task { @MainActor in show("Saved to Pluck") }
+            // Our own button, in the logo's type. Unlike the system Paste button,
+            // iOS asks "Allow Paste?" unless Settings > Pluck > Paste from Other
+            // Apps is set to Allow.
+            Button {
+                let board = UIPasteboard.general
+                guard board.hasStrings || board.hasImages || board.hasURLs else {
+                    show("Nothing to add. Copy something first.")
+                    return
+                }
+                store.add(pasted: board.itemProviders)
+                show("Saved to Pluck")
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "plus").font(.system(size: 17, weight: .black))
+                    Text("Add to Pluck").font(.system(size: 19, weight: .black)).tracking(-0.8)
+                }
+                .foregroundStyle(Color.onAction)
+                .padding(.horizontal, 26)
+                .frame(height: 56)
+                .background(Capsule().fill(Color.action))
             }
-            .frame(width: 168, height: 56)
+            .buttonStyle(.plain)
             .shadow(color: .black.opacity(0.18), radius: 12, y: 5)
             Spacer()
         }
@@ -369,7 +398,7 @@ struct ClipRow: View {
                         .multilineTextAlignment(.leading)
                 }
                 HStack(spacing: 6) {
-                    if onClipboard { YellowTag(text: "NOW") }
+                    if onClipboard { YellowTag(text: "NOW", inverted: true) }
                     Text(entry.meta)
                 }
                 .font(.system(size: 12))

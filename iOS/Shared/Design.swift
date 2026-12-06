@@ -41,13 +41,6 @@ extension Color {
     /// Main buttons: ink with yellow text by day, yellow with ink text by night.
     static let action = dynamic(inkUI, yellowUI)
     static let onAction = dynamic(yellowUI, inkUI)
-
-    /// The row of the copy that's on the clipboard now, tinted Pluck yellow.
-    static let clipboardTint = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.27, green: 0.24, blue: 0.13, alpha: 1)
-            : UIColor(red: 1, green: 0.97, blue: 0.85, alpha: 1)
-    })
 }
 
 /// Where a copy came from. Mac apps aren't installed here, so the name and
@@ -162,45 +155,6 @@ extension ClipEntry {
     }()
 }
 
-/// The system paste control in Pluck yellow with ink text. It reads the
-/// clipboard without the "Allow Paste" prompt, like SwiftUI's PasteButton,
-/// which can't take these colours (it darkens yellow to gold).
-struct YellowPasteButton: UIViewRepresentable {
-    let types: [UTType]
-    let onPaste: ([NSItemProvider]) -> Void
-
-    final class Target: UIView {
-        var onPaste: ([NSItemProvider]) -> Void = { _ in }
-        override func paste(itemProviders: [NSItemProvider]) { onPaste(itemProviders) }
-        override func canPaste(_ itemProviders: [NSItemProvider]) -> Bool { true }
-    }
-
-    func makeUIView(context: Context) -> Target {
-        let target = Target()
-        target.pasteConfiguration = UIPasteConfiguration(acceptableTypeIdentifiers: types.map(\.identifier))
-        let config = UIPasteControl.Configuration()
-        config.displayMode = .iconAndLabel
-        config.cornerStyle = .capsule
-        // Ink with yellow text by day, yellow with ink text by night (the website's button).
-        let yellow = UIColor(red: 1, green: 0.847, blue: 0.29, alpha: 1)
-        let ink = UIColor(red: 0.106, green: 0.11, blue: 0.133, alpha: 1)
-        config.baseBackgroundColor = UIColor { $0.userInterfaceStyle == .dark ? yellow : ink }
-        config.baseForegroundColor = UIColor { $0.userInterfaceStyle == .dark ? ink : yellow }
-        let control = UIPasteControl(configuration: config)
-        control.target = target
-        control.translatesAutoresizingMaskIntoConstraints = false
-        target.addSubview(control)
-        NSLayoutConstraint.activate([
-            control.leadingAnchor.constraint(equalTo: target.leadingAnchor),
-            control.trailingAnchor.constraint(equalTo: target.trailingAnchor),
-            control.topAnchor.constraint(equalTo: target.topAnchor),
-            control.bottomAnchor.constraint(equalTo: target.bottomAnchor),
-        ])
-        return target
-    }
-
-    func updateUIView(_ target: Target, context: Context) { target.onPaste = onPaste }
-}
 
 /// Shared sizes. On iPad, screens keep to one readable column.
 enum Layout {
@@ -235,13 +189,15 @@ struct SectionTag: View {
 /// A small solid yellow tag, such as "NOW" on the copy that's on the clipboard.
 struct YellowTag: View {
     let text: String
+    /// Ink with yellow text, for use on a yellow background.
+    var inverted = false
     var body: some View {
         Text(text)
             .font(.system(size: 9.5, weight: .black))
             .tracking(0.8)
-            .foregroundStyle(Color.onYellow)
+            .foregroundStyle(inverted ? Color.pluckYellow : Color.onYellow)
             .padding(.horizontal, 6).padding(.vertical, 2)
-            .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(Color.pluckYellow))
+            .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(inverted ? Color.ink : Color.pluckYellow))
     }
 }
 

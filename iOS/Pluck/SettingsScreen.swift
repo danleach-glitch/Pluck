@@ -72,8 +72,8 @@ struct SettingsScreen: View {
                 } header: { label("Keyboard") }
 
                 Section {
-                    TileRow(symbol: "doc.on.clipboard", tint: .indigo, title: "Paste",
-                            caption: "Tap Paste at the bottom of the list to save what you copied.") { EmptyView() }
+                    TileRow(symbol: "doc.on.clipboard", tint: .indigo, title: "Add to Pluck",
+                            caption: "Tap Add to Pluck at the bottom of the list to save what you copied.") { EmptyView() }
                     TileRow(symbol: "square.and.arrow.up", tint: .blue, title: "Share sheet",
                             caption: "Share text, a link or an image and choose Save to Pluck.") { EmptyView() }
                     TileRow(symbol: "square.2.layers.3d.fill", tint: .purple, title: "Shortcuts",
