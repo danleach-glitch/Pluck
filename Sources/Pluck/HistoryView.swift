@@ -244,6 +244,8 @@ struct ClipRow: View {
         parts.append(Self.relative.localizedString(for: entry.date, relativeTo: Date()))
         if let image = entry.image {
             parts.insert("Image \(image.dimensions)", at: 0)
+        } else if let files = entry.files, !files.isEmpty {
+            parts.append(files.count == 1 ? "File" : "\(files.count) files")
         } else if entry.text.count > 140 {
             parts.append("\(entry.text.count.formatted()) characters")
         }
@@ -264,7 +266,7 @@ struct ClipRow: View {
                     if let image = entry.image {
                         imagePreview(image)
                     } else {
-                        Text(selected ? String(entry.text.prefix(600)) : ClipboardHistory.menuTitle(for: entry.text, maxLength: 160))
+                        Text(title)
                             .font(.system(size: 13))
                             .lineLimit(selected ? 6 : 2)
                             .foregroundStyle(.primary)
@@ -280,6 +282,15 @@ struct ClipRow: View {
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                    if accessDenied {
+                        Button { NSWorkspace.shared.open(FileAccess.settingsURL) } label: {
+                            Label("Pluck can't paste this file. Allow access…", systemImage: "lock.fill")
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(.orange)
+                        }
+                        .buttonStyle(.plain)
+                        .help("Opens Files & Folders in System Settings. Turn on the folder for Pluck.")
+                    }
                 }
             }
             .contentShape(Rectangle())
@@ -293,7 +304,22 @@ struct ClipRow: View {
                 .fill(selected ? Color.primary.opacity(0.08) : Color.clear)
         )
         .onHover { hovering = $0 }
-        .help(entry.image.map { "Image, \($0.dimensions)" } ?? ClipboardHistory.tooltip(for: entry.text))
+        .help(entry.image.map { "Image, \($0.dimensions)" }
+              ?? entry.files.map { ClipboardHistory.filesTooltip(for: $0) }
+              ?? ClipboardHistory.tooltip(for: entry.text))
+    }
+
+    /// macOS refused Pluck access to one of this copy's files.
+    private var accessDenied: Bool {
+        (entry.files ?? []).contains(where: store.deniedFiles.contains)
+    }
+
+    private var title: String {
+        if let files = entry.files, !files.isEmpty {
+            // Selected: the file names, one per line (up to the row's six lines).
+            return selected ? entry.text : ClipboardHistory.filesTitle(for: files)
+        }
+        return selected ? String(entry.text.prefix(600)) : ClipboardHistory.menuTitle(for: entry.text, maxLength: 160)
     }
 
     /// The image, scaled to fit a short row (taller when selected), with a hairline border
@@ -321,9 +347,12 @@ struct ClipRow: View {
         .task(id: image.hash) { thumbnail = await store.thumbnail(image) }
     }
 
+    /// The first file's icon for a file copy; otherwise the app it was copied in.
     private var appIcon: some View {
         Group {
-            if let url = appURL {
+            if let file = entry.files?.first {
+                Image(nsImage: NSWorkspace.shared.icon(forFile: file)).resizable()
+            } else if let url = appURL {
                 Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable()
             } else {
                 Image(systemName: "doc.on.clipboard")

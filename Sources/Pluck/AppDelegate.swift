@@ -46,6 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         monitor.onNewText = { [weak self] text in self?.store.record(text) }
         monitor.onNewImage = { [weak self] data in self?.store.recordImage(data) }
+        monitor.onNewFiles = { [weak self] files in self?.store.record(files: files) }
         monitor.start()
 
         AccessibilityAccess.showGuide = { [weak self] in self?.showAccessibilityGuide() }
@@ -59,6 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         watcher.useCopyFallback = defaults.bool(forKey: Pref.fallback)
         watcher.exclusions = AppExclusions(bundleIDs: defaults.stringArray(forKey: Pref.excludedApps) ?? [])
         monitor.isPaused = !on
+        monitor.savesFiles = defaults.bool(forKey: Pref.saveFiles)
         statusItem?.button?.appearsDisabled = !on
     }
 

@@ -22,9 +22,9 @@ struct SettingsView: View {
     var updates: Updates?
 
     #if Sparkle
-    static let size = NSSize(width: 500, height: 690)
+    static let size = NSSize(width: 500, height: 750)
     #else
-    static let size = NSSize(width: 500, height: 630)  // no update row
+    static let size = NSSize(width: 500, height: 690)  // no update row
     #endif
 
     enum Tab: Hashable { case general, excluded }
@@ -32,6 +32,7 @@ struct SettingsView: View {
     @AppStorage(Pref.enabled) private var enabled = true
     @AppStorage(Pref.autoCopy) private var autoCopy = true
     @AppStorage(Pref.fallback) private var fallback = true
+    @AppStorage(Pref.saveFiles) private var saveFiles = true
     @AppStorage(Pref.historyLimit) private var historyLimit = 25
     @AppStorage(Pref.autoDeleteHours) private var autoDeleteHours = 0
     @State private var tab: Tab
@@ -243,6 +244,11 @@ struct SettingsView: View {
                 }
                 .disabled(!autoCopy)
                 .opacity(autoCopy ? 1 : 0.5)
+                SettingRow(symbol: "doc.on.doc", tint: .teal,
+                           title: "Save copied files",
+                           caption: "macOS asks once per folder, such as Downloads, so Pluck can paste them back.") {
+                    Toggle("", isOn: $saveFiles).labelsHidden().toggleStyle(.switch)
+                }
             }
 
             group("History") {

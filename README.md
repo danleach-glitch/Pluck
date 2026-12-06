@@ -29,6 +29,7 @@ Pluck is a small, open-source menu bar app for macOS. It copies any text you sel
 - The copy that's on the clipboard now is marked with a yellow dot.
 - Your normal ⌘C copies are saved too.
 - Images are saved too: screenshots copied to the clipboard, Copy Image in a browser, a selection in Preview. They show as thumbnails; type "image" to list only images.
+- Copied files are saved too. Copy files in Finder, then pick them from Pluck later to paste them anywhere. Pluck saves where the files are, not the files themselves. The first time you copy from Downloads, Desktop or Documents, macOS asks if Pluck may access that folder, so it can hand the files back. You can turn file saving off in Settings.
 
 **Control**
 - Turn Pluck off everywhere with one switch, or disable it in the app you're using with one click.

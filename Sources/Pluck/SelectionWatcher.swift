@@ -11,6 +11,12 @@ final class SelectionWatcher {
     /// Apps where selecting text never copies.
     var exclusions = AppExclusions(bundleIDs: [])
 
+    /// Finder is skipped: clicking or dragging over icons selects files, not text,
+    /// yet Finder reports the icon's name as selected text. Copying it would
+    /// replace files the user just copied. ⌘C in Finder is still saved by the
+    /// pasteboard monitor.
+    static let skippedApps: Set<String> = ["com.apple.finder"]
+
     private var downMonitor: Any?
     private var upMonitor: Any?
     private var mouseDownPoint: NSPoint = .zero
@@ -59,7 +65,8 @@ final class SelectionWatcher {
         guard let app = NSWorkspace.shared.frontmostApplication,
               app.processIdentifier == expectedPID,
               app.bundleIdentifier != Bundle.main.bundleIdentifier,
-              !exclusions.isExcluded(app.bundleIdentifier) else { return }
+              !exclusions.isExcluded(app.bundleIdentifier),
+              !Self.skippedApps.contains(app.bundleIdentifier ?? "") else { return }
 
         switch Self.selectedText(pid: app.processIdentifier) {
         case .text(let text):

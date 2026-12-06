@@ -23,27 +23,38 @@ public struct ClipImage: Codable, Equatable, Hashable, Sendable {
     }
 }
 
-/// One saved copy: text, or an image (then `text` is empty).
+/// One saved copy: text, an image (then `text` is empty), or files copied in
+/// Finder or any app that copies files.
 public struct ClipEntry: Codable, Equatable, Identifiable, Sendable {
     public var id: UUID
+    /// The text. For a file copy, the file names, one per line, so search and
+    /// the panel have something to show.
     public var text: String
     public var date: Date
     /// The app that was frontmost when the text was copied, if known.
     public var appBundleID: String?
     public var pinned: Bool
     public var image: ClipImage?
+    /// Absolute paths of copied files, in order. Nil unless this is a file copy.
+    public var files: [String]?
+    /// Security-scoped bookmarks for `files`, in the same order. Only the
+    /// sandboxed (App Store) build makes them; it needs them to hand the files back.
+    public var fileBookmarks: [Data]?
 
     public init(id: UUID = UUID(), text: String, date: Date, appBundleID: String? = nil, pinned: Bool = false,
-                image: ClipImage? = nil) {
+                image: ClipImage? = nil, files: [String]? = nil, fileBookmarks: [Data]? = nil) {
         self.id = id
         self.text = text
         self.date = date
         self.appBundleID = appBundleID
         self.pinned = pinned
         self.image = image
+        self.files = files
+        self.fileBookmarks = fileBookmarks
     }
 
     public var isImage: Bool { image != nil }
+    public var isFiles: Bool { !(files ?? []).isEmpty }
 }
 
 /// Saved copies, newest first, de-duplicated. `limit` caps unpinned entries;
@@ -74,7 +85,28 @@ public struct ClipboardHistory: Equatable, Sendable {
     @discardableResult
     public mutating func add(_ text: String, app: String? = nil, date: Date = Date()) -> Bool {
         guard !Self.isBlank(text) else { return false }
-        return insert(ClipEntry(text: text, date: date, appBundleID: app)) { $0.image == nil && $0.text == text }
+        return insert(ClipEntry(text: text, date: date, appBundleID: app)) {
+            $0.image == nil && $0.files == nil && $0.text == text
+        }
+    }
+
+    /// Adds copied files (absolute paths) at the top. The same files, in the same
+    /// order, move to the top (keeping their pin). An empty list is ignored.
+    @discardableResult
+    public mutating func addFiles(_ paths: [String], bookmarks: [Data]? = nil, app: String? = nil,
+                                  date: Date = Date()) -> Bool {
+        guard !paths.isEmpty else { return false }
+        let names = paths.map { ($0 as NSString).lastPathComponent }.joined(separator: "\n")
+        if let bookmarks, entries.first?.files == paths {
+            // Already on top: just refresh its access.
+            guard entries[0].fileBookmarks != bookmarks else { return false }
+            entries[0].fileBookmarks = bookmarks
+            return true
+        }
+        let keep = bookmarks ?? entries.first { $0.files == paths }?.fileBookmarks
+        return insert(ClipEntry(text: names, date: date, appBundleID: app, files: paths, fileBookmarks: keep)) {
+            $0.files == paths
+        }
     }
 
     /// Adds an image at the top. The same image copied again moves to the top
@@ -128,7 +160,7 @@ public struct ClipboardHistory: Equatable, Sendable {
     /// not in this set can be deleted.
     public var imageHashes: Set<String> { Set(entries.compactMap(\.image?.hash)) }
 
-    /// Entries whose text contains `query`, ignoring case. A blank query matches all.
+    /// Entries whose text (or, for files, path) contains `query`, ignoring case. A blank query matches all.
     /// Images match words like "image" or "img", so typing that lists them.
     public func search(_ query: String) -> [ClipEntry] {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -138,6 +170,7 @@ public struct ClipboardHistory: Equatable, Sendable {
                 return Self.imageWords.contains { $0.hasPrefix(q.lowercased()) }
             }
             return entry.text.localizedCaseInsensitiveContains(q)
+                || (entry.files ?? []).contains { $0.localizedCaseInsensitiveContains(q) }
         }
     }
 
@@ -172,5 +205,19 @@ public struct ClipboardHistory: Equatable, Sendable {
         guard text.count > maxLength else { return text }
         let count = text.count.formatted(.number.locale(Locale(identifier: "en_US")))
         return String(text.prefix(maxLength - 1)) + "…\n(\(count) characters)"
+    }
+
+    /// One-line label for a file copy: "report.pdf", or "report.pdf and 2 more".
+    public static func filesTitle(for paths: [String]) -> String {
+        guard let first = paths.first else { return "" }
+        let name = (first as NSString).lastPathComponent
+        return paths.count == 1 ? name : "\(name) and \(paths.count - 1) more"
+    }
+
+    /// Hover preview for a file copy: one path per line, at most `maxLines`.
+    public static func filesTooltip(for paths: [String], maxLines: Int = 10) -> String {
+        let shown = paths.prefix(maxLines).map { ($0 as NSString).abbreviatingWithTildeInPath }
+        let rest = paths.count - shown.count
+        return (shown + (rest > 0 ? ["and \(rest) more"] : [])).joined(separator: "\n")
     }
 }

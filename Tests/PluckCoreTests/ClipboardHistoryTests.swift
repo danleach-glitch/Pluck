@@ -121,4 +121,64 @@ import Testing
         let second = h.removeUnpinned(olderThan: cutoff)
         #expect(!second)
     }
+
+    // MARK: Files
+
+    @Test func addsFilesWithNamesAsText() {
+        var h = ClipboardHistory()
+        let added = h.addFiles(["/Users/me/Docs/report.pdf", "/Users/me/a.png"], app: "com.apple.finder")
+        #expect(added)
+        #expect(h.entries[0].files == ["/Users/me/Docs/report.pdf", "/Users/me/a.png"])
+        #expect(h.entries[0].text == "report.pdf\na.png")
+        #expect(h.entries[0].isFiles)
+        let addedNothing = h.addFiles([])
+        #expect(!addedNothing)
+    }
+
+    @Test func sameFilesMoveToTopButNameTextIsSeparate() {
+        var h = ClipboardHistory()
+        h.addFiles(["/x/a.txt"])
+        let again = h.addFiles(["/x/a.txt"])
+        #expect(!again)
+        h.add("a.txt") // the file's name copied as text is a different copy
+        #expect(h.entries.count == 2)
+        h.addFiles(["/x/a.txt"])
+        #expect(h.entries.count == 2)
+        #expect(h.entries[0].isFiles)
+        h.addFiles(["/y/a.txt"]) // same name, different file
+        #expect(h.entries.count == 3)
+    }
+
+    @Test func searchMatchesFilePaths() {
+        var h = ClipboardHistory()
+        h.addFiles(["/Users/me/Invoices/march.pdf"])
+        h.add("hello")
+        #expect(h.search("invoices").map(\.text) == ["march.pdf"])
+        #expect(h.search("MARCH").count == 1)
+    }
+
+    @Test func fileLabels() {
+        #expect(ClipboardHistory.filesTitle(for: ["/a/report.pdf"]) == "report.pdf")
+        #expect(ClipboardHistory.filesTitle(for: ["/a/report.pdf", "/b", "/c"]) == "report.pdf and 2 more")
+        let tip = ClipboardHistory.filesTooltip(for: (1...12).map { "/f/\($0)" })
+        #expect(tip.hasSuffix("/f/10\nand 2 more"))
+    }
+
+    @Test func oldSavedEntriesWithoutFilesStillDecode() throws {
+        let json = #"[{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","text":"hi","date":0,"pinned":false}]"#
+        let entries = try JSONDecoder().decode([ClipEntry].self, from: Data(json.utf8))
+        #expect(entries[0].files == nil)
+        #expect(!entries[0].isFiles)
+    }
+
+    @Test func reAddingFilesKeepsTheirBookmarks() {
+        var h = ClipboardHistory()
+        let mark = Data([1, 2, 3])
+        h.addFiles(["/x/a.txt"], bookmarks: [mark])
+        h.add("other")
+        h.addFiles(["/x/a.txt"]) // picked again from the panel: no new bookmark
+        #expect(h.entries[0].fileBookmarks == [mark])
+        h.addFiles(["/x/a.txt"], bookmarks: [Data([9])])
+        #expect(h.entries[0].fileBookmarks == [Data([9])])
+    }
 }

@@ -10,6 +10,8 @@ enum Pref {
     static let legacyHistory = "history"
     static let autoCopy = "autoCopyEnabled"
     static let fallback = "copyFallbackEnabled"
+    /// Save files copied in Finder (and ask macOS for access to them).
+    static let saveFiles = "saveFilesEnabled"
     static let historyLimit = "historyLimit"
     static let excludedApps = "excludedApps"
     /// Delete unpinned copies older than this many hours; 0 = never.
@@ -22,7 +24,7 @@ enum Pref {
 
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
-            enabled: true, autoCopy: true, fallback: true, historyLimit: 25, autoDeleteHours: 0,
+            enabled: true, autoCopy: true, fallback: true, saveFiles: true, historyLimit: 25, autoDeleteHours: 0,
             excludedApps: AppExclusions.defaultBundleIDs,
         ])
     }
