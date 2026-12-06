@@ -22,6 +22,8 @@ final class KeyboardViewController: UIInputViewController {
         // The keyboard has no safe area to keep clear of; without this, a grey
         // band appeared above the header.
         host.safeAreaRegions = []
+        // A fixed height: SwiftUI's preferred size mustn't grow the keyboard.
+        host.sizingOptions = []
         host.view.translatesAutoresizingMaskIntoConstraints = false
         addChild(host)
         view.addSubview(host.view)

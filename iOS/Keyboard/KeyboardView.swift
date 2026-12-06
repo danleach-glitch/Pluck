@@ -90,7 +90,9 @@ struct KeyboardView: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            topBar
+            // The same space above the header (to the keyboard's rounded top)
+            // as below it (to the first copy), so it sits in the middle of its band.
+            topBar.padding(.top, 15).padding(.bottom, 8)
             if !model.fullAccess {
                 fullAccessHelp
             } else if model.entries.isEmpty {
@@ -101,7 +103,6 @@ struct KeyboardView: View {
             bottomBar
         }
         .padding(.horizontal, 6)
-        .padding(.top, 6)
         .padding(.bottom, 4)
         .overlay(alignment: .top) {
             if let toast = model.toast {
@@ -140,7 +141,7 @@ struct KeyboardView: View {
                 .buttonStyle(.plain)
             }
         }
-        .frame(height: 34)
+        .frame(height: 30)
     }
 
     private var list: some View {

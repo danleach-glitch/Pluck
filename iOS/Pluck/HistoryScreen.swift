@@ -49,9 +49,18 @@ struct HistoryScreen: View {
             .scrollDismissesKeyboard(.immediately)
             .refreshable { store.sync?.fetchNow() }
             .toolbar(.hidden, for: .navigationBar)
-            .safeAreaInset(edge: .bottom) { bottomBar }
+            .safeAreaInset(edge: .bottom) { if !searchFocused { bottomBar } }
             .overlay(alignment: .top) { toastView }
             .sheet(isPresented: $showSettings) { SettingsScreen(store: store) }
+            #if DEBUG
+            // -PluckFocusSearch: open with the keyboard up, to check the Pluck keyboard.
+            .task {
+                if ProcessInfo.processInfo.arguments.contains("-PluckFocusSearch") {
+                    try? await Task.sleep(for: .seconds(0.6))
+                    searchFocused = true
+                }
+            }
+            #endif
         }
     }
 
@@ -103,14 +112,15 @@ struct HistoryScreen: View {
         .buttonStyle(RowButtonStyle())
         .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
         .listRowBackground(Color.card)
+        // Text labels: iOS draws them inside the action, as tall as the row.
+        // Explicit tints, or the app's yellow accent would colour Delete.
         .swipeActions(edge: .trailing) {
-            Button(role: .destructive) { store.remove(entry) } label: { Label("Delete", systemImage: "trash") }
+            Button(role: .destructive) { store.remove(entry) } label: { Text("Delete") }
+                .tint(.red)
         }
         .swipeActions(edge: .leading) {
-            Button { store.togglePin(entry) } label: {
-                Label(entry.pinned ? "Unpin" : "Pin", systemImage: entry.pinned ? "pin.slash" : "pin")
-            }
-            .tint(.orange)
+            Button { store.togglePin(entry) } label: { Text(entry.pinned ? "Unpin" : "Pin") }
+                .tint(.orange)
         }
         .contextMenu {
             Button { store.copy(entry); show("Copied") } label: { Label("Copy", systemImage: "doc.on.doc") }
