@@ -1,0 +1,49 @@
+# iCloud sync and the iOS app: setup
+
+Pluck syncs history between the Mac app and the iOS app through each user's own
+iCloud (CloudKit private database). There's no Pluck server and no login. This
+page is the one-time Apple Developer setup, and how it works.
+
+## One-time setup (Apple Developer account, team KZRA8PTJ5Z)
+
+In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list):
+
+1. **iCloud container:** add `iCloud.com.danleach.Pluck`. Containers can't be deleted, so check the name.
+2. **App group:** add `group.com.danleach.Pluck`.
+3. **App ID `com.danleach.Pluck`:** turn on iCloud (CloudKit, with the container above), Push Notifications and App Groups (with the group above).
+4. **App ID `com.danleach.Pluck.Share`** (the share extension): turn on App Groups.
+5. **Profiles:**
+   - Regenerate the Mac App Store profile and save it as `~/.pluck-release/appstore/Pluck_Mac_App_Store.provisionprofile`. `scripts/build-appstore.sh` refuses a profile without iCloud.
+   - Make a **Developer ID** profile for `com.danleach.Pluck` and save it as `~/.pluck-release/Pluck_Developer_ID.provisionprofile`. `build-app.sh` embeds it and signs with `Resources/Pluck-DeveloperID.entitlements`. Without it, the build has no iCloud tab.
+   - The iOS app uses automatic signing in Xcode.
+6. **CloudKit schema:** run a development build on a device once with sync on (this creates the `Clip` and `PluckMeta` record types), then in the [CloudKit Console](https://icloud.developer.apple.com) choose **Deploy Schema Changes** to production. The Mac builds (App Store and Developer ID) and TestFlight/App Store iOS builds use the production environment.
+
+## Building the iOS app
+
+```sh
+brew install xcodegen
+cd iOS && xcodegen        # makes PluckiOS.xcodeproj (not checked in)
+open PluckiOS.xcodeproj   # scheme PluckiOS
+```
+
+Run with the `-PluckDemo` launch argument (Debug builds) to fill the history with sample copies for screenshots.
+
+The iOS app has the same bundle ID as the Mac app, so both can be one App Store listing (universal purchase).
+
+## How sync works
+
+- **Off by default** on both devices. Settings → iCloud on the Mac, Settings on iOS.
+- **One record per copy** in a `History` zone. The record name is an HMAC of the copy's content, so the same text copied on two devices becomes one record and nothing about the text shows.
+- **Sealed before upload:** the copy (text, date, source app, pin) is AES-GCM sealed and bound to its record name; images are sealed files (CKAsset). Apple stores only ciphertext.
+- **The sync key** is a random 256-bit key in iCloud Keychain (`kSecAttrSynchronizable`, access group `KZRA8PTJ5Z.com.danleach.Pluck.shared`), separate from each device's local history key, which never leaves the device. A `meta` record holds a short fingerprint of the key so devices can tell whether they hold the same one. The first device to turn sync on makes the key; the others wait for iCloud Keychain to bring it.
+- **What leaves one device's history leaves all:** deleted, cleared, expired or pushed out by the limit. If devices keep different numbers of copies, the smaller number applies. When two devices change the same copy, the later change wins.
+- **Delete from iCloud** deletes the zone and the sync key. Other devices see the zone go, keep their local history and start over when sync is turned on again.
+- `CKSyncEngine` handles fetching, pushes, retries and batching. The logic that doesn't need CloudKit (naming, sealing, the ledger of what was sent, merging) is in `PluckCore/SyncModel.swift` and has tests.
+
+## Forks and self-builds
+
+A CloudKit container belongs to one team, and free Apple accounts can't use iCloud. A build without the iCloud entitlement (a plain `./build-app.sh` on a machine without the profile) has no iCloud tab and never touches CloudKit. A fork with its own paid team can change the container and keychain group in `Resources/Info.plist`, the entitlements files and `iOS/project.yml`.
+
+## Files from the Finder
+
+File copies (the `file-support` branch) sync the same way once that branch lands. iCloud gets the entry as it is, so the iPhone shows the file names. It never gets the files themselves. When it lands, add the file paths to `ClipEntry.syncContentKey` in `SyncModel.swift`, so two different files with the same name don't merge.

@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- iCloud sync, and Pluck for iPhone and iPad. Turn it on in Settings → iCloud on the Mac and in the iOS app to keep the same history on all your devices. Each copy is encrypted on your device with a key only your devices have (kept in iCloud Keychain) before it reaches iCloud; there's no Pluck server and no login. Off by default.
 - Images on the clipboard are saved too, such as screenshots, Copy Image in a browser or a selection in Preview. They show as thumbnails in the history; click one to put it back on the clipboard. Each image is encrypted in its own file and deleted when it leaves the history. Images over 40 MB aren't saved.
 - Copied files. Copy files in Finder (or any app that copies files) and they're saved in history with their icon and name. Choose one to put the files back on the clipboard, ready to paste in Finder. Search matches file names and folders. Pluck saves the files' locations, not their contents. The first time you copy files from a protected folder such as Downloads, macOS asks whether Pluck may access it; without that, macOS won't let Pluck paste them back, and the file's row links to the setting to allow it. Turn off **Save copied files** in Settings to skip file copies entirely.
 
