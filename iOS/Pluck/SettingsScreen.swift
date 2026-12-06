@@ -124,7 +124,7 @@ struct SettingsScreen: View {
                     }
                 }
             }
-            .sheet(isPresented: $showAbout) { AboutScreen() }
+            .navigationDestination(isPresented: $showAbout) { AboutScreen() }
             .fullScreenCover(isPresented: $showOnboarding) {
                 OnboardingScreen(store: store) { showOnboarding = false }
             }
