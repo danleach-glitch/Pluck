@@ -15,9 +15,13 @@ final class KeyboardViewController: UIInputViewController {
         model.actions = .init(
             insert: { [weak self] in self?.textDocumentProxy.insertText($0) },
             deleteBackward: { [weak self] in self?.textDocumentProxy.deleteBackward() },
+            deleteWord: { [weak self] in self?.deleteWordBackward() },
             nextKeyboard: { [weak self] in self?.advanceToNextInputMode() })
         let host = UIHostingController(rootView: KeyboardView(model: model))
         host.view.backgroundColor = .clear
+        // The keyboard has no safe area to keep clear of; without this, a grey
+        // band appeared above the header.
+        host.safeAreaRegions = []
         host.view.translatesAutoresizingMaskIntoConstraints = false
         addChild(host)
         view.addSubview(host.view)
@@ -32,6 +36,23 @@ final class KeyboardViewController: UIInputViewController {
         height.priority = .defaultHigh
         height.isActive = true
         heightConstraint = height
+    }
+
+    /// Deletes back to the start of the previous word, and the spaces before it.
+    private func deleteWordBackward() {
+        let before = textDocumentProxy.documentContextBeforeInput ?? ""
+        guard !before.isEmpty else { return textDocumentProxy.deleteBackward() }
+        var count = 0
+        var sawWord = false
+        for ch in before.reversed() {
+            if ch.isWhitespace || ch.isNewline {
+                if sawWord { break }
+            } else {
+                sawWord = true
+            }
+            count += 1
+        }
+        for _ in 0..<max(count, 1) { textDocumentProxy.deleteBackward() }
     }
 
     override func viewWillAppear(_ animated: Bool) {

@@ -22,9 +22,9 @@ struct SettingsView: View {
     var updates: Updates?
 
     #if Sparkle
-    static let size = NSSize(width: 500, height: 750)
+    static let size = NSSize(width: 580, height: 750)
     #else
-    static let size = NSSize(width: 500, height: 690)  // no update row
+    static let size = NSSize(width: 580, height: 690)  // no update row
     #endif
 
     enum Tab: Hashable { case general, excluded, sync }
@@ -51,6 +51,7 @@ struct SettingsView: View {
     @State private var savedCount = 0
     @State private var confirmClear = false
     @State private var showPicker = false
+    @AppStorage(Pref.syncEnabled) private var syncOn = false
 
     private let tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -145,7 +146,7 @@ struct SettingsView: View {
             tabButton(.general, title: "General", symbol: "slider.horizontal.3", count: nil)
             tabButton(.excluded, title: "Excluded Apps", symbol: "hand.raised", count: visibleExcluded.count)
             if store.sync != nil {
-                tabButton(.sync, title: "iCloud", symbol: "icloud", count: nil)
+                tabButton(.sync, title: syncOn ? "iCloud Sync (On)" : "iCloud Sync", symbol: "icloud", count: nil)
             }
         }
         .padding(4)
@@ -159,7 +160,7 @@ struct SettingsView: View {
         } label: {
             HStack(spacing: 7) {
                 Image(systemName: symbol).font(.system(size: 13, weight: .semibold))
-                Text(title).font(.system(size: 13, weight: .semibold))
+                Text(title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                 if let count, count > 0 {
                     Text("\(count)")
                         .font(.system(size: 11, weight: .bold))
@@ -170,6 +171,7 @@ struct SettingsView: View {
                 }
             }
             .foregroundStyle(selected ? Color.primary : Color.secondary)
+            .padding(.horizontal, 12)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
             .background {

@@ -69,8 +69,8 @@ struct AboutView: View {
                 .font(.system(size: 12, weight: .semibold))
                 .padding(.horizontal, 12)
                 .frame(height: 28)
-                .background(Capsule().fill(Color.primary.opacity(0.07)))
-                .foregroundStyle(.primary)
+                .background(Capsule().fill(Color.pluckYellow))
+                .foregroundStyle(Color.pluckInk)
         }
         .buttonStyle(.plain)
         .help(url.absoluteString)

@@ -179,14 +179,12 @@ struct HistoryScreen: View {
         HStack {
             Spacer()
             // The system Paste button reads the clipboard without asking.
-            PasteButton(supportedContentTypes: [.image, .plainText]) { providers in
+            YellowPasteButton(types: [.image, .plainText]) { providers in
                 store.add(pasted: providers)
                 Task { @MainActor in show("Saved to Pluck") }
             }
-            .buttonBorderShape(.capsule)
-            .controlSize(.large)
-            .tint(.pluckInk)
-            .labelStyle(.titleAndIcon)
+            .frame(width: 168, height: 56)
+            .shadow(color: .black.opacity(0.18), radius: 12, y: 5)
             Spacer()
         }
         .padding(.top, 10)

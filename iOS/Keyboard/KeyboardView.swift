@@ -8,6 +8,7 @@ final class KeyboardModel: ObservableObject {
     struct Actions {
         var insert: (String) -> Void = { _ in }
         var deleteBackward: () -> Void = {}
+        var deleteWord: () -> Void = {}
         var nextKeyboard: () -> Void = {}
     }
 
@@ -25,6 +26,22 @@ final class KeyboardModel: ObservableObject {
         let saved = storage?.load() ?? []
         entries = saved.filter(\.pinned) + saved.filter { !$0.pinned }
     }
+
+    /// One press of delete: a character, with the system click and a tap you can feel.
+    func deleteOnce() {
+        UIDevice.current.playInputClick()
+        haptic.impactOccurred(intensity: 0.6)
+        actions.deleteBackward()
+    }
+
+    /// Holding delete: like the system keyboard, it repeats after a moment,
+    /// then speeds up and takes whole words.
+    func deleteHeld(step: Int) {
+        haptic.impactOccurred(intensity: 0.5)
+        if step >= 12 { actions.deleteWord() } else { actions.deleteBackward() }
+    }
+
+    private let haptic = UIImpactFeedbackGenerator(style: .light)
 
     func use(_ entry: ClipEntry) {
         UIDevice.current.playInputClick()
@@ -104,11 +121,10 @@ struct KeyboardView: View {
     private var topBar: some View {
         HStack(spacing: 8) {
             HStack(spacing: 6) {
-                Image(systemName: "doc.on.clipboard.fill")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(Color.onYellow)
-                    .frame(width: 22, height: 22)
-                    .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color.pluckYellow))
+                Image("Logo")
+                    .resizable()
+                    .frame(width: 24, height: 24)
+                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                 Text("Pluck").font(.system(size: 15, weight: .bold))
             }
             .padding(.leading, 6)
@@ -138,6 +154,7 @@ struct KeyboardView: View {
             .padding(.vertical, 2)
         }
         .scrollIndicators(.hidden)
+        .modifier(NoScrollEdgeEffect())
     }
 
     private var fullAccessHelp: some View {
@@ -174,8 +191,7 @@ struct KeyboardView: View {
                 Text("space").font(.system(size: 15)).frame(maxWidth: .infinity, minHeight: 42)
             }
             .buttonStyle(KeyStyle())
-            key(systemImage: "delete.left", width: 52, action: model.actions.deleteBackward)
-                .accessibilityLabel("Delete")
+            DeleteKey(model: model)
             key(systemImage: "return", width: 64) { model.actions.insert("\n") }
                 .accessibilityLabel("Return")
         }
@@ -242,5 +258,69 @@ private struct KeyboardClipRow: View {
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
+    }
+}
+
+/// Delete that repeats while held: once on touch, again after half a second,
+/// then every tenth of a second, switching to whole words after a while.
+private struct DeleteKey: View {
+    @ObservedObject var model: KeyboardModel
+    @State private var pressed = false
+    @State private var repeater: Task<Void, Never>?
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        Image(systemName: pressed ? "delete.left.fill" : "delete.left")
+            .font(.system(size: 17, weight: .regular))
+            .frame(width: 52, height: 42)
+            .foregroundStyle(.primary)
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(pressed ? (scheme == .light ? Color.white : Color(white: 0.42))
+                                  : (scheme == .light ? Color(white: 0.68) : Color(white: 0.27)))
+                    .shadow(color: .black.opacity(scheme == .dark ? 0.4 : 0.25), radius: 0, y: 1)
+            )
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { _ in if !pressed { start() } }
+                    .onEnded { _ in stop() }
+            )
+            .accessibilityElement()
+            .accessibilityLabel("Delete")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { model.deleteOnce() }
+            .onDisappear { stop() }
+    }
+
+    private func start() {
+        pressed = true
+        model.deleteOnce()
+        repeater = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(0.5))
+            var step = 0
+            while !Task.isCancelled {
+                model.deleteHeld(step: step)
+                step += 1
+                try? await Task.sleep(for: .seconds(step < 12 ? 0.1 : 0.2))
+            }
+        }
+    }
+
+    private func stop() {
+        pressed = false
+        repeater?.cancel()
+        repeater = nil
+    }
+}
+
+/// iOS 26 blurs content under a scroll view's edges; in the keyboard that hid the top copy.
+private struct NoScrollEdgeEffect: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) {
+            content.scrollEdgeEffectHidden(true, for: .all)
+        } else {
+            content
+        }
     }
 }

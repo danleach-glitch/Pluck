@@ -1,6 +1,7 @@
 import PluckCore
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 // Pluck's look on iPhone and iPad, matching the Mac app: highlighter yellow and
 // ink, soft rounded cards, small coloured tiles, a yellow dot for "on the clipboard".
@@ -129,4 +130,41 @@ extension ClipEntry {
         f.unitsStyle = .short
         return f
     }()
+}
+
+/// The system paste control in Pluck yellow with ink text. It reads the
+/// clipboard without the "Allow Paste" prompt, like SwiftUI's PasteButton,
+/// which can't take these colours (it darkens yellow to gold).
+struct YellowPasteButton: UIViewRepresentable {
+    let types: [UTType]
+    let onPaste: ([NSItemProvider]) -> Void
+
+    final class Target: UIView {
+        var onPaste: ([NSItemProvider]) -> Void = { _ in }
+        override func paste(itemProviders: [NSItemProvider]) { onPaste(itemProviders) }
+        override func canPaste(_ itemProviders: [NSItemProvider]) -> Bool { true }
+    }
+
+    func makeUIView(context: Context) -> Target {
+        let target = Target()
+        target.pasteConfiguration = UIPasteConfiguration(acceptableTypeIdentifiers: types.map(\.identifier))
+        let config = UIPasteControl.Configuration()
+        config.displayMode = .iconAndLabel
+        config.cornerStyle = .capsule
+        config.baseBackgroundColor = UIColor(Color.pluckYellow)
+        config.baseForegroundColor = UIColor(Color.onYellow)
+        let control = UIPasteControl(configuration: config)
+        control.target = target
+        control.translatesAutoresizingMaskIntoConstraints = false
+        target.addSubview(control)
+        NSLayoutConstraint.activate([
+            control.leadingAnchor.constraint(equalTo: target.leadingAnchor),
+            control.trailingAnchor.constraint(equalTo: target.trailingAnchor),
+            control.topAnchor.constraint(equalTo: target.topAnchor),
+            control.bottomAnchor.constraint(equalTo: target.bottomAnchor),
+        ])
+        return target
+    }
+
+    func updateUIView(_ target: Target, context: Context) { target.onPaste = onPaste }
 }
