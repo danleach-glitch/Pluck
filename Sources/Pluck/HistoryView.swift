@@ -281,12 +281,7 @@ struct ClipRow: View {
         .padding(.vertical, 8)
         .background(
             RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .fill(onClipboard ? Color.pluckYellow.opacity(0.2) : Color.clear)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .fill(selected ? Color.primary.opacity(0.07) : Color.clear)
-                .allowsHitTesting(false)
+                .fill(selected ? Color.primary.opacity(0.08) : Color.clear)
         )
         .onHover { hovering = $0 }
         .help(ClipboardHistory.tooltip(for: entry.text))
