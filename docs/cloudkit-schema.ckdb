@@ -1,0 +1,32 @@
+DEFINE SCHEMA
+
+    // One synced copy. Everything about it is sealed: `payload` (or, for very
+    // long text, `payloadFile`) is AES-GCM ciphertext, `image` a sealed PNG.
+    RECORD TYPE Clip (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE QUERYABLE,
+        payload         BYTES,
+        payloadFile     ASSET,
+        image           ASSET,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    // Which sync key seals the data: a short fingerprint, not the key.
+    RECORD TYPE PluckMeta (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE QUERYABLE,
+        keyFingerprint  STRING,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );

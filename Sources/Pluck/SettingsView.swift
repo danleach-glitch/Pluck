@@ -14,6 +14,120 @@ extension Color {
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
             ? NSColor(white: 1, alpha: 0.14) : .white
     })
+
+    // The bold look (from the website): yellow blocks by day, black by night.
+    private static func dynamic(_ light: NSColor, _ dark: NSColor) -> Color {
+        Color(nsColor: NSColor(name: nil) { $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light })
+    }
+    private static let yellowNS = NSColor(red: 1, green: 0.847, blue: 0.29, alpha: 1)
+    private static let inkNS = NSColor(red: 0.106, green: 0.11, blue: 0.133, alpha: 1)
+    private static let charcoalNS = NSColor(red: 0.165, green: 0.169, blue: 0.192, alpha: 1)
+    static let charcoal = Color(nsColor: charcoalNS)
+    /// Header and poster blocks: yellow in light mode, black in dark mode.
+    static let band = dynamic(yellowNS, nightNS)
+    /// Text on `band`: ink on yellow, yellow on black.
+    static let onBand = dynamic(inkNS, yellowNS)
+    /// Pills on `band`: ink on yellow, charcoal on black.
+    static let bandChip = dynamic(inkNS, charcoalNS)
+    /// Main buttons: ink with yellow text by day, yellow with ink text by night.
+    static let action = dynamic(inkNS, yellowNS)
+    static let onAction = dynamic(yellowNS, inkNS)
+    /// Flat surfaces (panel, Settings): white by day, black by night, no grey cards.
+    static let flat = dynamic(.white, nightNS)
+    /// Night: a soft near-black (pure black was too harsh).
+    private static let nightNS = NSColor(red: 0.09, green: 0.094, blue: 0.11, alpha: 1)
+
+    // Paper (route B1): hairlines, not boxes; yellow as a highlighter.
+    /// Hairlines between rows and under the search.
+    static let paperLine = dynamic(NSColor(red: 0.937, green: 0.937, blue: 0.949, alpha: 1),
+                                   NSColor(red: 0.141, green: 0.145, blue: 0.169, alpha: 1))
+    /// The selected copy: solid yellow by day, a lifted grey at night.
+    static let paperSelected = dynamic(yellowNS, NSColor(red: 0.149, green: 0.153, blue: 0.176, alpha: 1))
+    /// The full stop in "Pluck.": deep yellow on white, Pluck yellow at night.
+    static let paperDot = dynamic(NSColor(red: 0.85, green: 0.68, blue: 0, alpha: 1), yellowNS)
+}
+
+/// What a copy is (text, link, image, files) as a yellow tile with an ink
+/// symbol; inverted (ink tile, yellow symbol) on a yellow row.
+struct KindTile: View {
+    let kind: ClipKind
+    var size: CGFloat = 22
+    var inverted = false
+
+    static func symbol(for kind: ClipKind) -> String {
+        switch kind {
+        case .text: "text.alignleft"
+        case .link: "link"
+        case .image: "photo"
+        case .files: "doc"
+        }
+    }
+
+    var body: some View {
+        Image(systemName: Self.symbol(for: kind))
+            .font(.system(size: size * 0.5, weight: .bold))
+            .foregroundStyle(inverted ? Color.pluckYellow : Color.pluckInk)
+            .frame(width: size, height: size)
+            .background(RoundedRectangle(cornerRadius: size * 0.27, style: .continuous)
+                .fill(inverted ? Color.pluckInk : Color.pluckYellow))
+            .accessibilityHidden(true)
+    }
+}
+
+/// "Pluck" set like the website: Black weight, tight tracking.
+struct Wordmark: View {
+    var size: CGFloat = 24
+    var color: Color = .onBand
+    var body: some View {
+        Text("Pluck")
+            .font(.system(size: size, weight: .black))
+            .tracking(-size * 0.05)
+            .foregroundStyle(color)
+    }
+}
+
+/// "Pluck." on paper: Black weight, tight tracking, a yellow full stop.
+struct PaperWordmark: View {
+    var size: CGFloat = 17
+    var body: some View {
+        (Text("Pluck") + Text(".").foregroundColor(.paperDot))
+            .font(.system(size: size, weight: .black))
+            .tracking(-size * 0.045)
+    }
+}
+
+/// A filter or tab as a word: the active one is bold with a highlighter
+/// stroke under it by day, and bold yellow at night.
+struct PaperFilterLabel: View {
+    let title: String
+    let on: Bool
+    var size: CGFloat = 12
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        Text(title)
+            .font(.system(size: size, weight: on ? .bold : .regular))
+            .foregroundStyle(on ? (scheme == .dark ? Color.pluckYellow : Color.primary) : Color.secondary)
+            .background(alignment: .bottom) {
+                if on && scheme == .light {
+                    Rectangle().fill(Color.pluckYellow.opacity(0.9))
+                        .frame(height: size * 0.5)
+                        .padding(.horizontal, -1)
+                }
+            }
+            .contentShape(Rectangle())
+    }
+}
+
+/// Small uppercase section labels, like the website's tags.
+struct SectionTag: View {
+    let text: String
+    var body: some View {
+        Text(text.uppercased())
+            .font(.system(size: 10.5, weight: .heavy))
+            .tracking(1.4)
+            .foregroundStyle(.secondary)
+    }
 }
 
 struct SettingsView: View {
@@ -22,12 +136,14 @@ struct SettingsView: View {
     var updates: Updates?
 
     #if Sparkle
-    static let size = NSSize(width: 500, height: 750)
+    static let size = NSSize(width: 580, height: 750)
     #else
-    static let size = NSSize(width: 500, height: 690)  // no update row
+    static let size = NSSize(width: 580, height: 690)  // no update row
     #endif
 
-    enum Tab: Hashable { case general, excluded }
+    enum Tab: Hashable { case general, excluded, sync }
+    /// Posted with a `Tab` to switch the open Settings window to it.
+    static let showTab = Notification.Name("PluckSettingsShowTab")
 
     @AppStorage(Pref.enabled) private var enabled = true
     @AppStorage(Pref.autoCopy) private var autoCopy = true
@@ -37,7 +153,12 @@ struct SettingsView: View {
     @AppStorage(Pref.autoDeleteHours) private var autoDeleteHours = 0
     @State private var tab: Tab
 
-    init(store: PluckStore, updates: Updates? = nil, close: @escaping () -> Void = {}, tab: Tab = .general) {
+    /// The window's height: General's natural height, measured once (nil while measuring).
+    var height: CGFloat?
+
+    init(store: PluckStore, updates: Updates? = nil, close: @escaping () -> Void = {}, tab: Tab = .general,
+         height: CGFloat? = nil) {
+        self.height = height
         self.store = store
         self.updates = updates
         self.close = close
@@ -51,24 +172,41 @@ struct SettingsView: View {
     @State private var savedCount = 0
     @State private var confirmClear = false
     @State private var showPicker = false
+    @AppStorage(Pref.syncEnabled) private var syncOn = false
 
     private let tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            header
-            tabBar
-
-            switch tab {
-            case .general: generalTab
-            case .excluded: excludedTab
+        VStack(alignment: .leading, spacing: 0) {
+            // Paper: the title and the tabs as words, a hairline under them.
+            VStack(alignment: .leading, spacing: 16) {
+                header
+                tabBar
+                    .onReceive(NotificationCenter.default.publisher(for: Self.showTab)) { note in
+                        if let t = note.object as? Tab { tab = t }
+                    }
             }
+            .padding(.horizontal, 28)
+            .padding(.top, 22)
+            Rectangle().fill(Color.paperLine).frame(height: 1)
+
+            VStack(alignment: .leading, spacing: 18) {
+                switch tab {
+                case .general: generalTab
+                case .excluded: excludedTab
+                case .sync:
+                    if let sync = store.sync { SyncSettingsView(store: store, sync: sync) }
+                }
+            }
+            .padding(.horizontal, 28)
+            .padding(.top, 16)
+            .padding(.bottom, 24)
         }
-        .padding(.horizontal, 24)
-        .padding(.top, 26)
-        .padding(.bottom, 24)
-        .frame(width: Self.size.width, height: Self.size.height, alignment: .top)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .frame(width: Self.size.width, height: height, alignment: .top)
+        .background(Color.flat)
+        // Switches: Pluck yellow. Buttons: words in a hairline capsule.
+        .tint(Color.pluckYellow)
+        .buttonStyle(PaperButtonStyle())
         // Drag anywhere that isn't a control to move the window.
         .gesture(WindowDragGesture())
         .onAppear(perform: refresh)
@@ -139,42 +277,24 @@ struct SettingsView: View {
     // MARK: Tabs
 
     private var tabBar: some View {
-        HStack(spacing: 4) {
-            tabButton(.general, title: "General", symbol: "slider.horizontal.3", count: nil)
-            tabButton(.excluded, title: "Excluded Apps", symbol: "hand.raised", count: visibleExcluded.count)
+        HStack(spacing: 22) {
+            tabButton(.general, title: "General", count: nil)
+            tabButton(.excluded, title: "Excluded apps", count: visibleExcluded.count)
+            if store.sync != nil {
+                tabButton(.sync, title: syncOn ? "iCloud sync · On" : "iCloud sync", count: nil)
+            }
+            Spacer()
         }
-        .padding(4)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.primary.opacity(0.06)))
     }
 
-    private func tabButton(_ value: Tab, title: String, symbol: String, count: Int?) -> some View {
-        let selected = tab == value
-        return Button {
+    /// A tab as a word, with the highlighter under the active one.
+    private func tabButton(_ value: Tab, title: String, count: Int?) -> some View {
+        Button {
             withAnimation(.easeOut(duration: 0.15)) { tab = value }
         } label: {
-            HStack(spacing: 7) {
-                Image(systemName: symbol).font(.system(size: 13, weight: .semibold))
-                Text(title).font(.system(size: 13, weight: .semibold))
-                if let count, count > 0 {
-                    Text("\(count)")
-                        .font(.system(size: 11, weight: .bold))
-                        .monospacedDigit()
-                        .padding(.horizontal, 6).padding(.vertical, 1)
-                        .background(Capsule().fill(selected ? Color.pluckYellow : Color.primary.opacity(0.1)))
-                        .foregroundStyle(selected ? Color.pluckInk : Color.secondary)
-                }
-            }
-            .foregroundStyle(selected ? Color.primary : Color.secondary)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 10)
-            .background {
-                if selected {
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .fill(Color.raised)
-                        .shadow(color: .black.opacity(0.12), radius: 2, y: 1)
-                }
-            }
-            .contentShape(Rectangle())
+            PaperFilterLabel(title: count.map { $0 > 0 ? "\(title) · \($0)" : title } ?? title,
+                             on: tab == value, size: 13)
+                .padding(.bottom, 10)
         }
         .buttonStyle(.plain)
     }
@@ -182,40 +302,14 @@ struct SettingsView: View {
     // MARK: Header
 
     private var header: some View {
-        HStack(spacing: 14) {
-            Image(nsImage: NSApp.applicationIconImage)
-                .resizable().frame(width: 56, height: 56)
-                .saturation(enabled ? 1 : 0)
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Pluck").font(.system(size: 22, weight: .bold))
-                statusPill
+        HStack(alignment: .top, spacing: 14) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Settings")
+                    .font(.system(size: 30, weight: .black))
+                    .tracking(-1.3)
             }
             Spacer()
-            Toggle("", isOn: $enabled)
-                .labelsHidden()
-                .toggleStyle(.switch)
-                .controlSize(.large)
-                .help(enabled ? "Turn Pluck off everywhere" : "Turn Pluck on")
-            Divider().frame(height: 24).padding(.horizontal, 4)
             closeButton
-        }
-    }
-
-    @ViewBuilder private var statusPill: some View {
-        if !enabled {
-            pill("Off", color: .secondary, systemImage: "power")
-        } else if !accessibilityAllowed {
-            Button {
-                AccessibilityAccess.request()
-            } label: {
-                pill("Needs Accessibility access", color: .orange, systemImage: "exclamationmark.triangle.fill")
-            }
-            .buttonStyle(.plain)
-            .help("Pluck needs Accessibility access to read selected text. Click to open System Settings.")
-        } else if autoCopy {
-            pill("Active", color: .green, systemImage: "circle.fill")
-        } else {
-            pill("Recording ⌘C copies only", color: .blue, systemImage: "circle.fill")
         }
     }
 
@@ -253,21 +347,24 @@ struct SettingsView: View {
 
             group("History") {
                 SettingRow(symbol: "clock.arrow.circlepath", tint: .blue, title: "Remember") {
-                    Picker("", selection: $historyLimit) {
-                        ForEach(Pref.historyLimitChoices, id: \.self) { Text("\($0)").tag($0) }
+                    HStack(spacing: 14) {
+                        ForEach(Pref.historyLimitChoices, id: \.self) { n in
+                            Button { historyLimit = n } label: {
+                                PaperFilterLabel(title: "\(n)", on: historyLimit == n, size: 13)
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
-                    .labelsHidden().pickerStyle(.segmented).frame(width: 180)
                 }
                 SettingRow(symbol: "timer", tint: .orange, title: "Delete copies",
                            caption: "Pinned copies are kept.") {
-                    Picker("", selection: $autoDeleteHours) {
-                        ForEach(Pref.autoDeleteChoices, id: \.hours) { Text($0.label).tag($0.hours) }
-                    }
-                    .labelsHidden().fixedSize()
+                    PaperMenu(selection: $autoDeleteHours,
+                              choices: Pref.autoDeleteChoices.map { ($0.hours, $0.label) })
                 }
                 SettingRow(symbol: "trash", tint: .red, title: "Clear history",
                            caption: (savedCount == 1 ? "1 copy" : "\(savedCount) copies") + " saved, encrypted on this Mac") {
                     Button("Clear…") { confirmClear = true }
+                        .buttonStyle(PaperButtonStyle(destructive: true))
                         .disabled(savedCount == 0)
                 }
             }
@@ -310,32 +407,21 @@ struct SettingsView: View {
                     }
                     ForEach(Array(rows.enumerated()), id: \.element.id) { index, app in
                         ExcludedAppRow(bundleID: app.id) { setExcluded(excluded.filter { $0 != app.id }) }
-                        if index < rows.count - 1 { Divider().padding(.leading, 52) }
+                        if index < rows.count - 1 { Rectangle().fill(Color.paperLine).frame(height: 1) }
                     }
                 }
             }
             .frame(maxHeight: .infinity)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color.primary.opacity(0.045)))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.07)))
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(Color.paperLine, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
     }
 
     private var addButton: some View {
         Button { showPicker.toggle() } label: {
-            HStack(spacing: 6) {
-                Image(systemName: "plus").font(.system(size: 12, weight: .bold))
-                Text("Add App").font(.system(size: 13, weight: .semibold))
-            }
-            .foregroundStyle(Color.pluckInk)
-            .padding(.horizontal, 14)
-            .frame(height: 36)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.pluckYellow))
-            .contentShape(Rectangle())
+            Label("Add App", systemImage: "plus")
         }
-        .buttonStyle(.plain)
         .popover(isPresented: $showPicker, arrowEdge: .bottom) {
             AppPicker(excluded: Set(excluded),
                       toggle: { id in
@@ -369,18 +455,12 @@ struct SettingsView: View {
     // MARK: Layout
 
     private func group<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .padding(.leading, 4)
+        VStack(alignment: .leading, spacing: 2) {
+            SectionTag(text: title)
             VStack(spacing: 0) {
                 _VariadicView.Tree(DividedLayout()) { content() }
+                Rectangle().fill(Color.paperLine).frame(height: 1)
             }
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color.primary.opacity(0.045)))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.07)))
         }
     }
 
@@ -436,12 +516,13 @@ struct SettingRow<Trailing: View>: View {
     @ViewBuilder let trailing: () -> Trailing
 
     var body: some View {
-        HStack(spacing: 12) {
+        // Paper: a small grey line icon, the words, the control. No tiles.
+        // Centred, so a switch sits level with a two-line title and caption.
+        HStack(alignment: .center, spacing: 12) {
             Image(systemName: symbol)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(glyph)
-                .frame(width: 26, height: 26)
-                .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(tint))
+                .font(.system(size: 13, weight: .regular))
+                .foregroundStyle(.secondary)
+                .frame(width: 18)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
                 if let caption {
@@ -452,8 +533,7 @@ struct SettingRow<Trailing: View>: View {
             Spacer(minLength: 12)
             trailing()
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(.vertical, 11)
     }
 }
 
@@ -507,7 +587,7 @@ private struct DividedLayout: _VariadicView_MultiViewRoot {
         ForEach(children) { child in
             child
             if child.id != last {
-                Divider().padding(.leading, 52)
+                Rectangle().fill(Color.paperLine).frame(height: 1)
             }
         }
     }
@@ -561,7 +641,7 @@ struct SearchBox: View {
 struct UpdatesRow: View {
     @ObservedObject var updates: Updates
     var body: some View {
-        SettingRow(symbol: "arrow.triangle.2.circlepath", tint: .blue, title: "Check for updates",
+        SettingRow(symbol: "arrow.triangle.2.circlepath", tint: .blue, title: "Automatic updates",
                    caption: "Asks GitHub for new versions. Nothing you copy is sent.") {
             HStack(spacing: 10) {
                 Button("Check Now") { updates.checkNow() }
@@ -573,3 +653,49 @@ struct UpdatesRow: View {
     }
 }
 #endif
+
+/// Paper buttons: a word in a hairline capsule (red words for destructive ones).
+struct PaperButtonStyle: ButtonStyle {
+    var destructive = false
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 12.5, weight: .semibold))
+            .foregroundStyle(destructive ? Color.red : Color.primary)
+            .padding(.horizontal, 12)
+            .frame(height: 26)
+            .background(Capsule().fill(Color.primary.opacity(configuration.isPressed ? 0.08 : 0)))
+            .overlay(Capsule().strokeBorder(Color.primary.opacity(0.18), lineWidth: 1))
+            .contentShape(Capsule())
+            .opacity(enabled ? 1 : 0.4)
+    }
+}
+
+/// A pop-up as plain words and a small chevron, not the system's bezel.
+struct PaperMenu<Value: Hashable>: View {
+    @Binding var selection: Value
+    let choices: [(Value, String)]
+
+    var body: some View {
+        Menu {
+            ForEach(choices, id: \.0) { value, label in
+                Button { selection = value } label: {
+                    if value == selection { Label(label, systemImage: "checkmark") } else { Text(label) }
+                }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(choices.first { $0.0 == selection }?.1 ?? "")
+                Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary)
+            }
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(Color.primary)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        // Not the window's yellow switch tint: the menu's words take the tint.
+        .tint(Color.primary)
+        .fixedSize()
+    }
+}

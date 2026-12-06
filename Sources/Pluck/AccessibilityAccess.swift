@@ -14,7 +14,23 @@ enum AccessibilityAccess {
 
     /// Called from the panel's and Settings' "needs access" controls.
     static func request() {
-        if isSandboxed { showGuide() } else { NSWorkspace.shared.open(settingsURL) }
+        if isSandboxed { showGuide(); return }
+        resetStaleEntry()
+        AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+        NSWorkspace.shared.open(settingsURL)
+    }
+
+    /// A Pluck signed differently (App Store, TestFlight, a local build) leaves an
+    /// entry in the list that looks switched on but doesn't match this copy, and
+    /// flipping its switch doesn't help. Clearing Pluck's entry first means the
+    /// prompt adds this copy fresh. Only possible outside the sandbox.
+    private static func resetStaleEntry() {
+        guard !isSandboxed, let id = Bundle.main.bundleIdentifier else { return }
+        let reset = Process()
+        reset.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+        reset.arguments = ["reset", "Accessibility", id]
+        try? reset.run()
+        reset.waitUntilExit()
     }
 
     /// At launch, when access is missing.
@@ -22,6 +38,7 @@ enum AccessibilityAccess {
         if isSandboxed {
             showGuide()
         } else {
+            resetStaleEntry()
             AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
         }
     }

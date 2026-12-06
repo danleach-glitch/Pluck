@@ -31,6 +31,12 @@ Pluck is a small, open-source menu bar app for macOS. It copies any text you sel
 - Images are saved too: screenshots copied to the clipboard, Copy Image in a browser, a selection in Preview. They show as thumbnails; type "image" to list only images.
 - Copied files are saved too. Copy files in Finder, then pick them from Pluck later to paste them anywhere. Pluck saves where the files are, not the files themselves. The first time you copy from Downloads, Desktop or Documents, macOS asks if Pluck may access that folder, so it can hand the files back. You can turn file saving off in Settings.
 
+**iPhone and iPad (optional)**
+- Turn on iCloud sync and the same history is in the Pluck app on your iPhone or iPad. Tap a copy to put it on the clipboard there.
+- Save from the iPhone too: the Paste button, the share sheet (Save to Pluck) or a Shortcut.
+- The Pluck keyboard types any copy into any app.
+- Off until you turn it on. Copies are encrypted on your device with a key only your devices have before they reach iCloud.
+
 **Control**
 - Turn Pluck off everywhere with one switch, or disable it in the app you're using with one click.
 - Exclude any apps: search your open and installed apps and click to exclude them. Password managers are excluded from the start.
@@ -44,7 +50,8 @@ Pluck sees everything you select, so it's built to keep that to itself.
 
 | | |
 |---|---|
-| **Nothing leaves your Mac** | The only network request Pluck ever makes is an update check, and only if you allow it. It downloads a small list of versions from GitHub and sends nothing you've copied. |
+| **Nothing leaves your Mac** | Unless you turn on iCloud sync, the only network request Pluck ever makes is an update check, and only if you allow it. It downloads a small list of versions from GitHub and sends nothing you've copied. |
+| **Sync is end-to-end encrypted** | With iCloud sync on, each copy is sealed with AES-256-GCM before it leaves your device, with a key kept in iCloud Keychain. Apple stores only the sealed copies and can't read them. There's no Pluck server. |
 | **Encrypted at rest** | History is saved with AES-256-GCM in `~/Library/Application Support/Pluck/history.sealed`, and each copied image in its own encrypted file in `images/` beside it. Images are deleted when their copy leaves the history. The key is random, stored in your login Keychain, and never leaves your Mac. If the file is changed, Pluck refuses to read it. |
 | **Locked-down file** | The history file is readable only by you (permissions 0600, folder 0700) and is excluded from backups, which couldn't decrypt it anyway. |
 | **Never stored on failure** | If the Keychain can't be read, history stays in memory and nothing is written to disk. |
@@ -112,7 +119,9 @@ In the history panel:
 | `PasteboardMonitor` | Checks the clipboard for new text and skips concealed or transient copies. |
 | `PluckStore` | Holds history, settings and exclusions, and saves history through `HistoryStorage`. |
 | `HistoryStorage` and `HistoryVault` | Encrypt history with CryptoKit and keep the key in the Keychain. |
-| `PluckCore` | The testable logic: history, exclusions, password-field detection and encryption. |
+| `PluckCore` | The testable logic: history, exclusions, password-field detection, encryption, and the sync model (`SyncModel.swift`). |
+| `PluckSync` | iCloud sync with CloudKit's `CKSyncEngine`, shared by the Mac and iOS apps. See [docs/ios-sync-setup.md](docs/ios-sync-setup.md). |
+| `iOS/` | The iPhone and iPad app, its share extension and keyboard. `cd iOS && xcodegen` makes the Xcode project. |
 
 The UI is SwiftUI, hosted in AppKit windows. The only third-party dependency is [Sparkle](https://sparkle-project.org), for updates.
 

@@ -2,7 +2,7 @@
 
 *Last updated 6 December 2026*
 
-Pluck is a Mac app that copies the text you select and keeps a history of your copies. It's built so that what you copy stays on your Mac.
+Pluck is a Mac app that copies the text you select and keeps a history of your copies, with an optional iPhone and iPad app. It's built so that what you copy stays on your devices.
 
 ## What Pluck collects
 
@@ -13,6 +13,18 @@ Nothing. Pluck has no accounts, no analytics, no crash reporting and no advertis
 - **Your copy history**, including copied images. Saved encrypted (AES-256-GCM) in Pluck's own folder on your Mac. The encryption key is kept in your Keychain and never leaves your Mac. You can clear the history, or have older copies deleted automatically, in Settings.
 - **Your settings**, such as excluded apps, saved in Pluck's preferences on your Mac.
 
+## iCloud sync (optional, off by default)
+
+If you turn on iCloud sync, Pluck keeps the same history on your Mac, iPhone and iPad through your own iCloud account:
+
+- Each copy is encrypted on your device (AES-256-GCM) before it's uploaded, with a key that's kept in iCloud Keychain and only your devices have. Apple stores the encrypted copies in your iCloud and can't read them. The developer has no access to them at all.
+- Synced copies count against your iCloud storage.
+- **Delete from iCloud** in Settings deletes the synced copies and the sync key. Copies on each device stay until you delete them there.
+
+## The Pluck keyboard (iPhone and iPad)
+
+If you add the Pluck keyboard and allow Full Access, it reads your Pluck history (kept encrypted on your device) so it can type a copy for you, and reads the clipboard only when you tap **Save Clipboard**. It doesn't record what you type, and it makes no network connections.
+
 ## What Pluck never reads or saves
 
 - Text in password fields.
@@ -21,7 +33,7 @@ Nothing. Pluck has no accounts, no analytics, no crash reporting and no advertis
 
 ## Network
 
-The Mac App Store version of Pluck makes no network connections. The version downloaded from GitHub can check for updates, only if you allow it: it downloads a list of versions from GitHub and sends nothing you've copied.
+Apart from iCloud sync, if you turn it on, the Mac App Store version of Pluck makes no network connections. The version downloaded from GitHub can check for updates, only if you allow it: it downloads a list of versions from GitHub and sends nothing you've copied.
 
 ## Access to your files
 

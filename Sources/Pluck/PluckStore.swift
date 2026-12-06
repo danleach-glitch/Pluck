@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import PluckCore
+import PluckSync
 
 /// App state the history panel and Settings share: saved copies, on/off,
 /// exclusions, and which app the user is working in.
@@ -33,6 +34,9 @@ final class PluckStore: ObservableObject {
     /// Rows for them offer a link to Files & Folders settings.
     @Published private(set) var deniedFiles: Set<String> = []
     private let thumbnails = NSCache<NSString, NSImage>()
+    /// iCloud sync, if this build has the iCloud entitlement (release builds do;
+    /// self-builds usually don't).
+    let sync: CloudSync?
 
     init() {
         do {
@@ -54,8 +58,16 @@ final class PluckStore: ObservableObject {
         enabled = defaults.bool(forKey: Pref.enabled)
         exclusions = AppExclusions(bundleIDs: defaults.stringArray(forKey: Pref.excludedApps) ?? [])
         targetApp = Self.externalFrontmostApp()
+        if CloudSync.isAvailableInThisBuild, let storage,
+           let config = CloudSync.Configuration.fromInfoPlist(stateDirectory: storage.fileURL.deletingLastPathComponent()) {
+            sync = CloudSync(configuration: config)
+        } else {
+            sync = nil
+        }
+        sync?.host = self
         deleteExpired()
         save()
+        if defaults.bool(forKey: Pref.syncEnabled) { sync?.start() }
 
         observers.append(NotificationCenter.default.addObserver(
             forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
@@ -235,6 +247,7 @@ final class PluckStore: ObservableObject {
         } catch {
             NSLog("Pluck: couldn't save history: \(error)")
         }
+        sync?.historyDidChange()
     }
 
     /// Auto-delete: drops unpinned copies older than the Settings choice.
@@ -267,6 +280,11 @@ final class PluckStore: ObservableObject {
             save()
         }
         deleteExpired()
+        if let sync {
+            let syncOn = defaults.bool(forKey: Pref.syncEnabled)
+            if syncOn, sync.status == .off { sync.start() }
+            if !syncOn, sync.status != .off { sync.stop() }
+        }
     }
 
     private static func externalFrontmostApp() -> NSRunningApplication? {
@@ -277,5 +295,32 @@ final class PluckStore: ObservableObject {
     private static func isUserApp(_ app: NSRunningApplication) -> Bool {
         app.activationPolicy == .regular && app.bundleIdentifier != nil
             && app.bundleIdentifier != Bundle.main.bundleIdentifier
+    }
+}
+
+// MARK: - iCloud sync
+
+extension PluckStore: CloudSyncHost {
+    func syncEntries() -> [ClipEntry] { history.entries }
+
+    func syncImageData(_ image: ClipImage) -> Data? { imageData(image) }
+
+    func syncApply(received: [ReceivedClip], removed: @escaping (ClipEntry) -> Bool) {
+        var changed = false
+        for clip in received {
+            if let image = clip.entry.image {
+                guard let png = clip.imagePNG, storeImage(png, hash: image.hash) else { continue }
+            }
+            changed = history.applyReceived(clip.entry) || changed
+        }
+        while history.removeReceived(where: removed) { changed = true }
+        if changed { save() }
+    }
+
+    /// Turns sync off and deletes the synced history from iCloud (on every
+    /// device). The history on this Mac stays.
+    func deleteCloudData() async throws {
+        defaults.set(false, forKey: Pref.syncEnabled)
+        try await sync?.deleteCloudData()
     }
 }
