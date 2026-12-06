@@ -1,6 +1,6 @@
 import AppKit
 import ServiceManagement
-import EasyCopyCore
+import PluckCore
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
@@ -22,7 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let button = statusItem.button {
-            button.image = NSImage(systemSymbolName: "doc.on.clipboard", accessibilityDescription: "EasyCopy")
+            button.image = NSImage(systemSymbolName: "doc.on.clipboard", accessibilityDescription: "Pluck")
             button.image?.isTemplate = true
         }
         menu.delegate = self
@@ -92,7 +92,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         clear.target = self
         clear.isEnabled = !history.items.isEmpty
         menu.addItem(clear)
-        menu.addItem(NSMenuItem(title: "Quit EasyCopy", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        menu.addItem(NSMenuItem(title: "Quit Pluck", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
     }
 
     private func toggle(_ title: String, _ key: String, _ action: Selector) -> NSMenuItem {
@@ -129,7 +129,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         do {
             if service.status == .enabled { try service.unregister() } else { try service.register() }
         } catch {
-            NSLog("EasyCopy: login item change failed: \(error)")
+            NSLog("Pluck: login item change failed: \(error)")
         }
     }
 

@@ -1,19 +1,19 @@
 #!/bin/zsh
-# Builds EasyCopy.app into ./dist. Usage: ./build-app.sh
+# Builds Pluck.app into ./dist. Usage: ./build-app.sh
 set -euo pipefail
 cd "$(dirname "$0")"
 
-swift build -c release --arch arm64 --arch x86_64
-BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/EasyCopy"
+swift build -c release
+BIN="$(swift build -c release --show-bin-path)/Pluck"
 
-APP="dist/EasyCopy.app"
+APP="dist/Pluck.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
-cp "$BIN" "$APP/Contents/MacOS/EasyCopy"
+cp "$BIN" "$APP/Contents/MacOS/Pluck"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 
 # Ad-hoc signature. macOS ties the Accessibility grant to the signature,
-# so after a rebuild you may need to re-enable EasyCopy in System Settings.
-codesign --force --sign - --identifier com.danleach.EasyCopy "$APP"
+# so after a rebuild you may need to re-enable Pluck in System Settings.
+codesign --force --sign - --identifier com.danleach.Pluck "$APP"
 
 echo "Built $PWD/$APP"

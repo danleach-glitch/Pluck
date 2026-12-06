@@ -1,5 +1,5 @@
 import Testing
-@testable import EasyCopyCore
+@testable import PluckCore
 
 @Suite struct ClipboardHistoryTests {
     @Test func newestFirst() {

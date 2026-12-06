@@ -23,7 +23,7 @@ final class PasteboardMonitor {
         }
     }
 
-    /// Call after EasyCopy writes to the pasteboard itself, so that write isn't re-reported.
+    /// Call after Pluck writes to the pasteboard itself, so that write isn't re-reported.
     func ignoreCurrent() { lastChangeCount = pasteboard.changeCount }
 
     private func check() {

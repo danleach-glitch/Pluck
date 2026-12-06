@@ -2,15 +2,15 @@
 import PackageDescription
 
 let package = Package(
-    name: "EasyCopy",
+    name: "Pluck",
     platforms: [.macOS(.v14)],
     targets: [
-        .target(name: "EasyCopyCore"),
+        .target(name: "PluckCore"),
         .executableTarget(
-            name: "EasyCopy",
-            dependencies: ["EasyCopyCore"],
+            name: "Pluck",
+            dependencies: ["PluckCore"],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
-        .testTarget(name: "EasyCopyCoreTests", dependencies: ["EasyCopyCore"]),
+        .testTarget(name: "PluckCoreTests", dependencies: ["PluckCore"]),
     ]
 )

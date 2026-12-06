@@ -1,4 +1,4 @@
-# EasyCopy
+# Pluck
 
 A macOS menu bar app that copies any text you select to the clipboard, and keeps a history of recent copies.
 
@@ -13,11 +13,11 @@ Menu options: Copy on Select, ⌘C fallback for apps that don't expose their sel
 ## Build
 
 ```sh
-./build-app.sh            # creates dist/EasyCopy.app
+./build-app.sh            # creates dist/Pluck.app
 swift test                # runs the history tests
 ```
 
-Move `dist/EasyCopy.app` to `/Applications` and open it. On first launch, allow it under **System Settings → Privacy & Security → Accessibility**. The build is ad-hoc signed, so after rebuilding you may need to remove and re-add it there.
+Move `dist/Pluck.app` to `/Applications` and open it. On first launch, allow it under **System Settings → Privacy & Security → Accessibility**. The build is ad-hoc signed, so after rebuilding you may need to remove and re-add it there.
 
 ## How it works
 
