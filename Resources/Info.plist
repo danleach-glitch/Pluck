@@ -26,6 +26,18 @@
 	<string>15.0</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>Pluck saves where the files you copy are, so it can put them back on the clipboard for you to paste. It never reads, changes or uploads them.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>Pluck saves where the files you copy are, so it can put them back on the clipboard for you to paste. It never reads, changes or uploads them.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>Pluck saves where the files you copy are, so it can put them back on the clipboard for you to paste. It never reads, changes or uploads them.</string>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>Pluck saves where the files you copy are, so it can put them back on the clipboard for you to paste. It never reads, changes or uploads them.</string>
+	<key>NSNetworkVolumesUsageDescription</key>
+	<string>Pluck saves where the files you copy are, so it can put them back on the clipboard for you to paste. It never reads, changes or uploads them.</string>
+	<key>NSFileProviderDomainUsageDescription</key>
+	<string>Pluck saves where the files you copy are, so it can put them back on the clipboard for you to paste. It never reads, changes or uploads them.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>SUFeedURL</key>

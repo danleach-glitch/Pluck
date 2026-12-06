@@ -170,4 +170,15 @@ import Testing
         #expect(entries[0].files == nil)
         #expect(!entries[0].isFiles)
     }
+
+    @Test func reAddingFilesKeepsTheirBookmarks() {
+        var h = ClipboardHistory()
+        let mark = Data([1, 2, 3])
+        h.addFiles(["/x/a.txt"], bookmarks: [mark])
+        h.add("other")
+        h.addFiles(["/x/a.txt"]) // picked again from the panel: no new bookmark
+        #expect(h.entries[0].fileBookmarks == [mark])
+        h.addFiles(["/x/a.txt"], bookmarks: [Data([9])])
+        #expect(h.entries[0].fileBookmarks == [Data([9])])
+    }
 }

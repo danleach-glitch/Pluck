@@ -5,6 +5,8 @@
     <key>com.apple.security.app-sandbox</key><true/>
     <!-- Choose Other… in Excluded Apps opens an app picker. -->
     <key>com.apple.security.files.user-selected.read-only</key><true/>
+    <!-- Copied files are kept as bookmarks so they can go back on the clipboard. -->
+    <key>com.apple.security.files.bookmarks.app-scope</key><true/>
     <key>com.apple.application-identifier</key><string>KZRA8PTJ5Z.com.danleach.Pluck</string>
     <key>com.apple.developer.team-identifier</key><string>KZRA8PTJ5Z</string>
 </dict>

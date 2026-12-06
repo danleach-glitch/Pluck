@@ -282,6 +282,15 @@ struct ClipRow: View {
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                    if accessDenied {
+                        Button { NSWorkspace.shared.open(FileAccess.settingsURL) } label: {
+                            Label("Pluck can't paste this file. Allow access…", systemImage: "lock.fill")
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(.orange)
+                        }
+                        .buttonStyle(.plain)
+                        .help("Opens Files & Folders in System Settings. Turn on the folder for Pluck.")
+                    }
                 }
             }
             .contentShape(Rectangle())
@@ -298,6 +307,11 @@ struct ClipRow: View {
         .help(entry.image.map { "Image, \($0.dimensions)" }
               ?? entry.files.map { ClipboardHistory.filesTooltip(for: $0) }
               ?? ClipboardHistory.tooltip(for: entry.text))
+    }
+
+    /// macOS refused Pluck access to one of this copy's files.
+    private var accessDenied: Bool {
+        (entry.files ?? []).contains(where: store.deniedFiles.contains)
     }
 
     private var title: String {

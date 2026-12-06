@@ -23,6 +23,10 @@ Nothing. Pluck has no accounts, no analytics, no crash reporting and no advertis
 
 The Mac App Store version of Pluck makes no network connections. The version downloaded from GitHub can check for updates, only if you allow it: it downloads a list of versions from GitHub and sends nothing you've copied.
 
+## Access to your files
+
+When you copy files, Pluck saves where they are (not the files themselves) so it can put them back on the clipboard later. macOS only lets an app hand back files it can reach, so the first time you copy files from a protected folder, such as Downloads, Desktop or Documents, macOS asks whether Pluck may access that folder. Pluck uses that access only to put files back on the clipboard. It never reads, changes or uploads them. You can turn it off in System Settings → Privacy & Security → Files & Folders, or stop Pluck saving copied files at all with **Save copied files** in Pluck's Settings.
+
 ## Accessibility access
 
 Pluck asks for Accessibility access so it can read the text you select and, if you turn it on, press ⌘C for you in apps that don't share their selection. It uses that access for nothing else.

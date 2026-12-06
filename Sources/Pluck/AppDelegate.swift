@@ -60,6 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         watcher.useCopyFallback = defaults.bool(forKey: Pref.fallback)
         watcher.exclusions = AppExclusions(bundleIDs: defaults.stringArray(forKey: Pref.excludedApps) ?? [])
         monitor.isPaused = !on
+        monitor.savesFiles = defaults.bool(forKey: Pref.saveFiles)
         statusItem?.button?.appearsDisabled = !on
     }
 

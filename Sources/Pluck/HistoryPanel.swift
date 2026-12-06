@@ -46,6 +46,7 @@ final class HistoryPanelModel: ObservableObject {
         let pb = NSPasteboard.general
         clipboardText = pb.string(forType: .string)
         clipboardFiles = PasteboardMonitor.fileURLs(on: pb)?.map(\.path)
+        store.recheckDeniedFiles()
         clipboardImageHash = store.clipboardImage.flatMap { $0.changeCount == pb.changeCount ? $0.hash : nil }
         selectFirst()
         openCount += 1

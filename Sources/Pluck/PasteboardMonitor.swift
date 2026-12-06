@@ -11,6 +11,8 @@ final class PasteboardMonitor {
     /// While paused, copies are seen but not reported, so they don't
     /// show up in history when Pluck is turned back on.
     var isPaused = false
+    /// When false, file copies are skipped entirely (not saved as their names either).
+    var savesFiles = true
 
     private let pasteboard = NSPasteboard.general
     private var lastChangeCount: Int
@@ -41,7 +43,7 @@ final class PasteboardMonitor {
         guard types.isDisjoint(with: Self.skippedTypes) else { return }
         // Files first: a file copy also carries the names as text, and can carry an icon image.
         if let files = Self.fileURLs(on: pasteboard) {
-            onNewFiles?(files)
+            if savesFiles { onNewFiles?(files) }
         } else if let image = ClipboardImage.rawData(on: pasteboard) {
             onNewImage?(image)
         } else if let text = pasteboard.string(forType: .string) {

@@ -37,9 +37,12 @@ public struct ClipEntry: Codable, Equatable, Identifiable, Sendable {
     public var image: ClipImage?
     /// Absolute paths of copied files, in order. Nil unless this is a file copy.
     public var files: [String]?
+    /// Security-scoped bookmarks for `files`, in the same order. Only the
+    /// sandboxed (App Store) build makes them; it needs them to hand the files back.
+    public var fileBookmarks: [Data]?
 
     public init(id: UUID = UUID(), text: String, date: Date, appBundleID: String? = nil, pinned: Bool = false,
-                image: ClipImage? = nil, files: [String]? = nil) {
+                image: ClipImage? = nil, files: [String]? = nil, fileBookmarks: [Data]? = nil) {
         self.id = id
         self.text = text
         self.date = date
@@ -47,6 +50,7 @@ public struct ClipEntry: Codable, Equatable, Identifiable, Sendable {
         self.pinned = pinned
         self.image = image
         self.files = files
+        self.fileBookmarks = fileBookmarks
     }
 
     public var isImage: Bool { image != nil }
@@ -89,10 +93,20 @@ public struct ClipboardHistory: Equatable, Sendable {
     /// Adds copied files (absolute paths) at the top. The same files, in the same
     /// order, move to the top (keeping their pin). An empty list is ignored.
     @discardableResult
-    public mutating func addFiles(_ paths: [String], app: String? = nil, date: Date = Date()) -> Bool {
+    public mutating func addFiles(_ paths: [String], bookmarks: [Data]? = nil, app: String? = nil,
+                                  date: Date = Date()) -> Bool {
         guard !paths.isEmpty else { return false }
         let names = paths.map { ($0 as NSString).lastPathComponent }.joined(separator: "\n")
-        return insert(ClipEntry(text: names, date: date, appBundleID: app, files: paths)) { $0.files == paths }
+        if let bookmarks, entries.first?.files == paths {
+            // Already on top: just refresh its access.
+            guard entries[0].fileBookmarks != bookmarks else { return false }
+            entries[0].fileBookmarks = bookmarks
+            return true
+        }
+        let keep = bookmarks ?? entries.first { $0.files == paths }?.fileBookmarks
+        return insert(ClipEntry(text: names, date: date, appBundleID: app, files: paths, fileBookmarks: keep)) {
+            $0.files == paths
+        }
     }
 
     /// Adds an image at the top. The same image copied again moves to the top

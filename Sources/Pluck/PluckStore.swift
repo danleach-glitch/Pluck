@@ -27,6 +27,11 @@ final class PluckStore: ObservableObject {
     private var ticks = 0
     /// Image bytes, when the Keychain can't be read and nothing goes to disk.
     private var memoryImages: [String: Data] = [:]
+    /// Sandbox only: files whose access is on while they're on the clipboard.
+    private var fileAccess: [URL] = []
+    /// Copied files macOS won't let Pluck reach, so it can't paste them back.
+    /// Rows for them offer a link to Files & Folders settings.
+    @Published private(set) var deniedFiles: Set<String> = []
     private let thumbnails = NSCache<NSString, NSImage>()
 
     init() {
@@ -88,7 +93,10 @@ final class PluckStore: ObservableObject {
     func record(files: [URL]) {
         let source = Self.externalFrontmostApp()?.bundleIdentifier ?? targetApp?.bundleIdentifier
         guard !exclusions.isExcluded(source) else { return }
-        guard history.addFiles(files.map(\.path), app: source) else { return }
+        let bookmarks = FileAccess.request(files) { [weak self] refused in
+            self?.deniedFiles.formUnion(refused)
+        }
+        guard history.addFiles(files.map(\.path), bookmarks: bookmarks, app: source) else { return }
         save()
     }
 
@@ -159,9 +167,10 @@ final class PluckStore: ObservableObject {
             afterPasteboardWrite()
             history.add(image: image, app: entry.appBundleID)
         } else if let files = entry.files, !files.isEmpty {
+            FileAccess.end(fileAccess)
+            fileAccess = FileAccess.begin(entry.fileBookmarks)
             pb.clearContents()
-            pb.writeObjects(files.map { URL(fileURLWithPath: $0) as NSURL })
-            pb.setString(entry.text, forType: .string)
+            pb.writeObjects(Self.fileItems(files, names: entry.text))
             afterPasteboardWrite()
             history.addFiles(files, app: entry.appBundleID)
         } else {
@@ -171,6 +180,28 @@ final class PluckStore: ObservableObject {
             history.add(entry.text, app: entry.appBundleID)
         }
         save()
+    }
+
+    /// Checks denied files again, in case access was turned on in System Settings.
+    /// Those folders have already been asked about, so this never prompts.
+    func recheckDeniedFiles() {
+        let paths = deniedFiles
+        guard !paths.isEmpty else { return }
+        Task {
+            let still = await Task.detached(priority: .utility) { paths.filter(FileAccess.isDenied) }.value
+            if still != deniedFiles { deniedFiles = Set(still) }
+        }
+    }
+
+    /// One pasteboard item per file, as Finder writes them: the file URL, plus
+    /// the names as text on the first item for pasting into a text field.
+    private static func fileItems(_ paths: [String], names: String) -> [NSPasteboardItem] {
+        paths.enumerated().map { i, path in
+            let item = NSPasteboardItem()
+            item.setString(URL(fileURLWithPath: path).absoluteString, forType: .fileURL)
+            if i == 0 { item.setString(names, forType: .string) }
+            return item
+        }
     }
 
     func remove(_ entry: ClipEntry) {
