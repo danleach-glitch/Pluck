@@ -18,6 +18,30 @@ extension Color {
     static let page = Color(uiColor: .systemGroupedBackground)
     /// A card: white in light mode, a lifted grey in dark mode.
     static let card = Color(uiColor: .secondarySystemGroupedBackground)
+    // The bold look (from the website): yellow blocks by day, black by night.
+    private static func dynamic(_ light: UIColor, _ dark: UIColor) -> Color {
+        Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+    }
+    private static let yellowUI = UIColor(red: 1, green: 0.847, blue: 0.29, alpha: 1)
+    private static let inkUI = UIColor(red: 0.106, green: 0.11, blue: 0.133, alpha: 1)
+    /// Ink, in both modes.
+    static let ink = Color(uiColor: inkUI)
+    /// Charcoal, for panels on ink.
+    static let charcoal = Color(red: 0.165, green: 0.169, blue: 0.192)
+    /// Header and poster blocks: yellow in light mode, black in dark mode.
+    static let band = dynamic(yellowUI, .black)
+    /// Text and marks on `band`: ink on yellow, yellow on black.
+    static let onBand = dynamic(inkUI, yellowUI)
+    /// Search fields and cards sitting on `band`.
+    static let onBandField = dynamic(.white, UIColor(red: 0.165, green: 0.169, blue: 0.192, alpha: 1))
+    /// Pills and round buttons on `band`: ink on yellow, charcoal on black.
+    static let bandChip = dynamic(inkUI, UIColor(red: 0.165, green: 0.169, blue: 0.192, alpha: 1))
+    /// Panels for pictures on `band`: ink by day, charcoal by night.
+    static let artPanel = dynamic(inkUI, UIColor(red: 0.165, green: 0.169, blue: 0.192, alpha: 1))
+    /// Main buttons: ink with yellow text by day, yellow with ink text by night.
+    static let action = dynamic(inkUI, yellowUI)
+    static let onAction = dynamic(yellowUI, inkUI)
+
     /// The row of the copy that's on the clipboard now, tinted Pluck yellow.
     static let clipboardTint = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
@@ -157,8 +181,11 @@ struct YellowPasteButton: UIViewRepresentable {
         let config = UIPasteControl.Configuration()
         config.displayMode = .iconAndLabel
         config.cornerStyle = .capsule
-        config.baseBackgroundColor = UIColor(Color.pluckYellow)
-        config.baseForegroundColor = UIColor(Color.onYellow)
+        // Ink with yellow text by day, yellow with ink text by night (the website's button).
+        let yellow = UIColor(red: 1, green: 0.847, blue: 0.29, alpha: 1)
+        let ink = UIColor(red: 0.106, green: 0.11, blue: 0.133, alpha: 1)
+        config.baseBackgroundColor = UIColor { $0.userInterfaceStyle == .dark ? yellow : ink }
+        config.baseForegroundColor = UIColor { $0.userInterfaceStyle == .dark ? ink : yellow }
         let control = UIPasteControl(configuration: config)
         control.target = target
         control.translatesAutoresizingMaskIntoConstraints = false
@@ -178,4 +205,58 @@ struct YellowPasteButton: UIViewRepresentable {
 /// Shared sizes. On iPad, screens keep to one readable column.
 enum Layout {
     static let columnWidth: CGFloat = 680
+}
+
+/// "Pluck" set like the website: Black weight, tight tracking.
+struct Wordmark: View {
+    var size: CGFloat = 44
+    var color: Color = .onBand
+
+    var body: some View {
+        Text("Pluck")
+            .font(.system(size: size, weight: .black))
+            .tracking(-size * 0.05)
+            .foregroundStyle(color)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Small uppercase section labels, like the website's tags.
+struct SectionTag: View {
+    let text: String
+    var body: some View {
+        Text(text.uppercased())
+            .font(.system(size: 11, weight: .heavy))
+            .tracking(1.5)
+            .foregroundStyle(.secondary)
+    }
+}
+
+/// A small solid yellow tag, such as "NOW" on the copy that's on the clipboard.
+struct YellowTag: View {
+    let text: String
+    var body: some View {
+        Text(text)
+            .font(.system(size: 9.5, weight: .black))
+            .tracking(0.8)
+            .foregroundStyle(Color.onYellow)
+            .padding(.horizontal, 6).padding(.vertical, 2)
+            .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(Color.pluckYellow))
+    }
+}
+
+/// The main button, as on the website: ink with yellow text (yellow with ink at night).
+struct ActionButtonStyle: ButtonStyle {
+    var height: CGFloat = 52
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 17, weight: .heavy))
+            .frame(maxWidth: .infinity)
+            .frame(height: height)
+            .foregroundStyle(Color.onAction)
+            .background(Capsule().fill(Color.action))
+            .opacity(configuration.isPressed ? 0.8 : 1)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
 }

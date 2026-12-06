@@ -18,15 +18,15 @@ struct HistoryScreen: View {
 
     var body: some View {
         NavigationStack {
+            VStack(spacing: 0) {
+            headerBand
             List {
-                Section {
-                    header
-                    SearchField(text: $query, focused: $searchFocused)
-                    if !syncEnabled, store.sync != nil, query.isEmpty { syncPrompt }
+                if !syncEnabled, store.sync != nil, query.isEmpty {
+                    Section { syncPrompt }
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                        .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 0, trailing: 0))
                 }
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-                .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
 
                 let pinned = results.filter(\.pinned)
                 let recent = results.filter { !$0.pinned }
@@ -49,6 +49,7 @@ struct HistoryScreen: View {
             // iPad: one readable column, not the full width of the screen.
             .frame(maxWidth: Layout.columnWidth)
             .frame(maxWidth: .infinity)
+            }
             .background(Color.page)
             .background { shortcuts }
             .sheet(item: $viewing) { entry in
@@ -74,29 +75,39 @@ struct HistoryScreen: View {
 
     // MARK: Header
 
-    private var header: some View {
-        HStack(spacing: 10) {
-            Text("Pluck").font(.system(size: 30, weight: .bold))
-            statusPill
-            Spacer()
-            Button { showSettings = true } label: {
-                Image(systemName: "gearshape")
-                    .font(.system(size: 17, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 36, height: 36)
-                    .background(Circle().fill(Color.primary.opacity(0.06)))
+    /// The bold header from the website: a yellow block (black at night) with
+    /// the wordmark, sync status, Settings and search.
+    private var headerBand: some View {
+        VStack(spacing: 14) {
+            HStack(alignment: .center, spacing: 10) {
+                Wordmark(size: 44)
+                statusPill
+                Spacer()
+                Button { showSettings = true } label: {
+                    Image(systemName: "gearshape.fill")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(Color.pluckYellow)
+                        .frame(width: 38, height: 38)
+                        .background(Circle().fill(Color.bandChip))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Settings")
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Settings")
+            SearchField(text: $query, focused: $searchFocused, fill: .onBandField)
         }
-        .padding(.top, 4)
+        .padding(.horizontal, 20)
+        .padding(.top, 6)
+        .padding(.bottom, 16)
+        .frame(maxWidth: Layout.columnWidth)
+        .frame(maxWidth: .infinity)
+        .background(Color.band.ignoresSafeArea(edges: .top))
     }
 
     @ViewBuilder private var statusPill: some View {
         if let sync = store.sync, syncEnabled {
             SyncPill(sync: sync)
         } else {
-            pill("On this device only", color: .secondary, symbol: "iphone")
+            BandPill(text: "On this device only", dot: Color(white: 0.6))
         }
     }
 
@@ -141,10 +152,7 @@ struct HistoryScreen: View {
     }
 
     private func sectionLabel(_ text: String) -> some View {
-        Text(text)
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(.secondary)
-            .textCase(nil)
+        SectionTag(text: text).textCase(nil)
     }
 
     // MARK: Prompts
@@ -279,19 +287,35 @@ struct SyncPill: View {
 
     var body: some View {
         switch sync.status {
-        case .upToDate: pill("Synced", color: .green, symbol: "circle.fill")
-        case .syncing, .starting, .off: pill("Syncing", color: .blue, symbol: "arrow.triangle.2.circlepath")
-        case .noAccount: pill("Sign in to iCloud", color: .orange, symbol: "exclamationmark.triangle.fill")
-        case .waitingForKey, .keyMismatch: pill("Waiting for key", color: .orange, symbol: "key.fill")
-        case .failed: pill("Sync paused", color: .orange, symbol: "exclamationmark.triangle.fill")
-        case .unavailable: pill("On this device only", color: .secondary, symbol: "iphone")
+        case .upToDate: BandPill(text: "Synced", dot: .green)
+        case .syncing, .starting, .off: BandPill(text: "Syncing", dot: .blue)
+        case .noAccount: BandPill(text: "Sign in to iCloud", dot: .orange)
+        case .waitingForKey, .keyMismatch: BandPill(text: "Waiting for key", dot: .orange)
+        case .failed: BandPill(text: "Sync paused", dot: .orange)
+        case .unavailable: BandPill(text: "On this device only", dot: Color(white: 0.6))
         }
+    }
+}
+
+/// Status on the header block: a dot and a word on an ink (charcoal) pill.
+struct BandPill: View {
+    let text: String
+    let dot: Color
+    var body: some View {
+        HStack(spacing: 5) {
+            Circle().fill(dot).frame(width: 7, height: 7)
+            Text(text).font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
+        }
+        .padding(.horizontal, 10).frame(height: 26)
+        .background(Capsule().fill(Color.bandChip))
+        .fixedSize()
     }
 }
 
 struct SearchField: View {
     @Binding var text: String
     var focused: FocusState<Bool>.Binding
+    var fill: Color = Color.primary.opacity(0.06)
 
     var body: some View {
         HStack(spacing: 8) {
@@ -312,7 +336,7 @@ struct SearchField: View {
         }
         .padding(.horizontal, 12)
         .frame(height: 42)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.primary.opacity(0.06)))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(fill))
     }
 }
 
@@ -344,7 +368,8 @@ struct ClipRow: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .multilineTextAlignment(.leading)
                 }
-                HStack(spacing: 5) {
+                HStack(spacing: 6) {
+                    if onClipboard { YellowTag(text: "NOW") }
                     Text(entry.meta)
                 }
                 .font(.system(size: 12))

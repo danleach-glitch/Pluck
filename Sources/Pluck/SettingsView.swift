@@ -14,6 +14,47 @@ extension Color {
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
             ? NSColor(white: 1, alpha: 0.14) : .white
     })
+
+    // The bold look (from the website): yellow blocks by day, black by night.
+    private static func dynamic(_ light: NSColor, _ dark: NSColor) -> Color {
+        Color(nsColor: NSColor(name: nil) { $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light })
+    }
+    private static let yellowNS = NSColor(red: 1, green: 0.847, blue: 0.29, alpha: 1)
+    private static let inkNS = NSColor(red: 0.106, green: 0.11, blue: 0.133, alpha: 1)
+    private static let charcoalNS = NSColor(red: 0.165, green: 0.169, blue: 0.192, alpha: 1)
+    static let charcoal = Color(nsColor: charcoalNS)
+    /// Header and poster blocks: yellow in light mode, black in dark mode.
+    static let band = dynamic(yellowNS, .black)
+    /// Text on `band`: ink on yellow, yellow on black.
+    static let onBand = dynamic(inkNS, yellowNS)
+    /// Pills on `band`: ink on yellow, charcoal on black.
+    static let bandChip = dynamic(inkNS, charcoalNS)
+    /// Main buttons: ink with yellow text by day, yellow with ink text by night.
+    static let action = dynamic(inkNS, yellowNS)
+    static let onAction = dynamic(yellowNS, inkNS)
+}
+
+/// "Pluck" set like the website: Black weight, tight tracking.
+struct Wordmark: View {
+    var size: CGFloat = 24
+    var color: Color = .onBand
+    var body: some View {
+        Text("Pluck")
+            .font(.system(size: size, weight: .black))
+            .tracking(-size * 0.05)
+            .foregroundStyle(color)
+    }
+}
+
+/// Small uppercase section labels, like the website's tags.
+struct SectionTag: View {
+    let text: String
+    var body: some View {
+        Text(text.uppercased())
+            .font(.system(size: 10.5, weight: .heavy))
+            .tracking(1.4)
+            .foregroundStyle(.secondary)
+    }
 }
 
 struct SettingsView: View {
@@ -58,23 +99,33 @@ struct SettingsView: View {
     private let tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            header
-            tabBar
-                .onReceive(NotificationCenter.default.publisher(for: Self.showTab)) { note in
-                    if let t = note.object as? Tab { tab = t }
-                }
-
-            switch tab {
-            case .general: generalTab
-            case .excluded: excludedTab
-            case .sync:
-                if let sync = store.sync { SyncSettingsView(store: store, sync: sync) }
+        VStack(alignment: .leading, spacing: 0) {
+            // An ink block with the title and tabs, like the website's dark bands.
+            VStack(alignment: .leading, spacing: 18) {
+                header
+                tabBar
+                    .onReceive(NotificationCenter.default.publisher(for: Self.showTab)) { note in
+                        if let t = note.object as? Tab { tab = t }
+                    }
             }
+            .padding(.horizontal, 24)
+            .padding(.top, 24)
+            .padding(.bottom, 18)
+            .background(Color.pluckInk)
+            .environment(\.colorScheme, .dark)
+
+            VStack(alignment: .leading, spacing: 18) {
+                switch tab {
+                case .general: generalTab
+                case .excluded: excludedTab
+                case .sync:
+                    if let sync = store.sync { SyncSettingsView(store: store, sync: sync) }
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 20)
+            .padding(.bottom, 24)
         }
-        .padding(.horizontal, 24)
-        .padding(.top, 26)
-        .padding(.bottom, 24)
         .frame(width: Self.size.width, height: Self.size.height, alignment: .top)
         .background(Color(nsColor: .windowBackgroundColor))
         // Drag anywhere that isn't a control to move the window.
@@ -147,15 +198,13 @@ struct SettingsView: View {
     // MARK: Tabs
 
     private var tabBar: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 6) {
             tabButton(.general, title: "General", symbol: "slider.horizontal.3", count: nil)
             tabButton(.excluded, title: "Excluded Apps", symbol: "hand.raised", count: visibleExcluded.count)
             if store.sync != nil {
                 tabButton(.sync, title: syncOn ? "iCloud Sync (On)" : "iCloud Sync", symbol: "icloud", count: nil)
             }
         }
-        .padding(4)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.primary.opacity(0.06)))
     }
 
     private func tabButton(_ value: Tab, title: String, symbol: String, count: Int?) -> some View {
@@ -171,21 +220,16 @@ struct SettingsView: View {
                         .font(.system(size: 11, weight: .bold))
                         .monospacedDigit()
                         .padding(.horizontal, 6).padding(.vertical, 1)
-                        .background(Capsule().fill(selected ? Color.pluckYellow : Color.primary.opacity(0.1)))
-                        .foregroundStyle(selected ? Color.pluckInk : Color.secondary)
+                        .background(Capsule().fill(selected ? Color.pluckInk : Color.white.opacity(0.14)))
+                        .foregroundStyle(selected ? Color.pluckYellow : Color.white)
                 }
             }
-            .foregroundStyle(selected ? Color.primary : Color.secondary)
+            .font(.system(size: 13, weight: .heavy))
+            .foregroundStyle(selected ? Color.pluckInk : Color.white.opacity(0.8))
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 10)
-            .background {
-                if selected {
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .fill(Color.raised)
-                        .shadow(color: .black.opacity(0.12), radius: 2, y: 1)
-                }
-            }
+            .padding(.vertical, 9)
+            .background(Capsule().fill(selected ? Color.pluckYellow : Color.charcoal))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -198,8 +242,11 @@ struct SettingsView: View {
             Image(nsImage: NSApp.applicationIconImage)
                 .resizable().frame(width: 56, height: 56)
                 .saturation(enabled ? 1 : 0)
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Pluck").font(.system(size: 22, weight: .bold))
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Settings")
+                    .font(.system(size: 34, weight: .black))
+                    .tracking(-1.6)
+                    .foregroundStyle(.white)
                 statusPill
             }
             Spacer()
@@ -382,9 +429,7 @@ struct SettingsView: View {
 
     private func group<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
+            SectionTag(text: title)
                 .padding(.leading, 4)
             VStack(spacing: 0) {
                 _VariadicView.Tree(DividedLayout()) { content() }

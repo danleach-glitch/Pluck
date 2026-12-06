@@ -56,8 +56,9 @@ struct OnboardingScreen: View {
                 .padding(.horizontal, 28)
                 .padding(.bottom, 12)
         }
-        .background(Color.page.ignoresSafeArea())
-        .tint(.pluckInk)
+        .background(Color.band.ignoresSafeArea())
+        .foregroundStyle(Color.onBand)
+        .tint(.onBand)
         #if DEBUG
         .task {
             guard ProcessInfo.processInfo.arguments.contains("-PluckOnboardingDemoSync") else { return }
@@ -112,8 +113,7 @@ struct OnboardingScreen: View {
             } footer: {
                 if keyboardReady {
                     Label("The Pluck keyboard is ready", systemImage: "checkmark.circle.fill")
-                        .font(.system(.subheadline, weight: .semibold))
-                        .foregroundStyle(.green)
+                        .font(.system(.subheadline, weight: .heavy))
                 } else {
                     VStack(alignment: .leading, spacing: 8) {
                         StepRow(n: 1, text: "Tap **Open Settings** below, then **Keyboards**")
@@ -137,7 +137,7 @@ struct OnboardingScreen: View {
                 if syncEnabled {
                     primary("Continue") { next() }
                     Label("Sync is on. Turn it on in Pluck on your Mac too.", systemImage: "checkmark")
-                        .font(.footnote.weight(.medium)).foregroundStyle(.secondary)
+                        .font(.footnote.weight(.semibold)).opacity(0.75)
                         .frame(height: 36)
                 } else {
                     primary("Turn On iCloud Sync") {
@@ -160,21 +160,14 @@ struct OnboardingScreen: View {
     }
 
     private func primary(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(.system(.body, weight: .semibold))
-                .frame(maxWidth: .infinity)
-                .frame(height: 52)
-                .foregroundStyle(Color.onYellow)
-                .background(Capsule().fill(Color.pluckYellow))
-        }
-        .buttonStyle(PressStyle())
+        Button(title, action: action)
+            .buttonStyle(ActionButtonStyle(height: 54))
     }
 
     private func secondary(_ title: String, action: @escaping () -> Void) -> some View {
         Button(title, action: action)
-            .font(.system(.body, weight: .medium))
-            .foregroundStyle(.secondary)
+            .font(.system(.body, weight: .bold))
+            .foregroundStyle(Color.onBand.opacity(0.7))
             .frame(height: 36)
     }
 
@@ -182,8 +175,8 @@ struct OnboardingScreen: View {
         HStack(spacing: 7) {
             ForEach(pages, id: \.self) { p in
                 Capsule()
-                    .fill(p == page ? Color.pluckInk : Color.primary.opacity(0.18))
-                    .frame(width: p == page ? 20 : 7, height: 7)
+                    .fill(p == page ? Color.onBand : Color.onBand.opacity(0.25))
+                    .frame(width: p == page ? 24 : 8, height: 8)
             }
         }
         .animation(.spring(duration: 0.3), value: page)
@@ -214,22 +207,29 @@ private struct PageLayout<Art: View, Footer: View>: View {
         GeometryReader { geo in
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                art()
-                    .reveal(0, dy: 0, scale: 0.9)
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: 230)
-                    .padding(.top, 8)
-                    .padding(.bottom, 28)
                 Text(title)
-                    .font(.system(size: 30, weight: .bold))
+                    .font(.system(size: 40, weight: .black))
+                    .tracking(-1.6)
+                    .lineSpacing(-4)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .reveal(0.05)
+                    .padding(.top, 8)
+                    .padding(.bottom, 10)
+                Text(text)
+                    .font(.system(size: 17, weight: .semibold))
+                    .opacity(0.75)
                     .fixedSize(horizontal: false, vertical: true)
                     .reveal(0.12)
-                    .padding(.bottom, 12)
-                Text(text)
-                    .font(.system(size: 17))
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .reveal(0.2)
+                    .padding(.bottom, 22)
+                // The art sits in an ink panel, as on the website.
+                art()
+                    .environment(\.colorScheme, .dark)
+                    .foregroundStyle(.primary)
+                    .padding(18)
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: 250)
+                    .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Color.artPanel))
+                    .reveal(0.2, dy: 0, scale: 0.94)
                     .padding(.bottom, 20)
                 footer().reveal(0.3)
             }
@@ -270,9 +270,9 @@ private struct StepRow: View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text("\(n)")
                 .font(.system(size: 13, weight: .bold, design: .rounded))
-                .foregroundStyle(Color.onYellow)
+                .foregroundStyle(Color.pluckYellow)
                 .frame(width: 22, height: 22)
-                .background(Circle().fill(Color.pluckYellow))
+                .background(Circle().fill(Color.bandChip))
                 .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
             Text(text).font(.subheadline)
         }

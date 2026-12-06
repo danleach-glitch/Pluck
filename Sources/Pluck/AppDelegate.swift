@@ -44,8 +44,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                             onChoose: {}, onPin: {}, onRemove: {})
                 }
             }
-            .padding(8).frame(width: 400).background(Color(nsColor: .windowBackgroundColor))
-            let renderer = ImageRenderer(content: rows.environment(\.colorScheme, dark ? .dark : .light))
+            let panelish = VStack(spacing: 0) {
+                HStack { Wordmark(size: 24); Spacer() }
+                    .padding(.horizontal, 16).frame(height: 46).background(Color.band)
+                rows.padding(8)
+            }
+            .frame(width: 400).background(Color(nsColor: .windowBackgroundColor))
+            let screen: AnyView = args.contains("-about") ? AnyView(AboutView(close: {}))
+                : args.contains("-settings") ? AnyView(SettingsView(store: store))
+                : AnyView(panelish)
+            let renderer = ImageRenderer(content: screen.environment(\.colorScheme, dark ? .dark : .light))
             renderer.scale = 2
             if let image = renderer.cgImage {
                 try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?
@@ -132,7 +140,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func showAbout() {
         if aboutWindow == nil {
             let view = AboutView(close: { [weak self] in self?.aboutWindow?.orderOut(nil) })
-            let w = BorderlessCardWindow(content: view, size: NSSize(width: 340, height: 420))
+            let w = BorderlessCardWindow(content: view, size: NSSize(width: 340, height: 300))
             w.title = "About Pluck"
             // Clicking anywhere else dismisses it, like a popover.
             NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: w, queue: .main) { _ in

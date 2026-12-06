@@ -118,7 +118,13 @@ struct KeyboardView: View {
         VStack(spacing: 6) {
             // The same space above the header (to the keyboard's rounded top)
             // as below it (to the first copy), so it sits in the middle of its band.
-            topBar.padding(.top, 15).padding(.bottom, 8)
+            // An ink bar across the top, like the website's navigation.
+            topBar
+                .padding(.vertical, 10)
+                .padding(.horizontal, 6)
+                .background(Color.ink)
+                .padding(.horizontal, -6)
+                .padding(.bottom, 2)
             if !model.fullAccess {
                 fullAccessHelp
             } else if model.entries.isEmpty {
@@ -152,14 +158,14 @@ struct KeyboardView: View {
                     .resizable()
                     .frame(width: 24, height: 24)
                     .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                Text("Pluck").font(.system(size: 15, weight: .bold))
+                Wordmark(size: 21, color: .pluckYellow)
             }
             .padding(.leading, 6)
             Spacer()
             if model.fullAccess {
                 Button(action: model.saveClipboard) {
                     Label("Save Clipboard", systemImage: "plus")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.system(size: 13, weight: .heavy))
                         .foregroundStyle(Color.onYellow)
                         .padding(.horizontal, 12).frame(height: 30)
                         .background(Capsule().fill(Color.pluckYellow))
@@ -193,10 +199,10 @@ struct KeyboardView: View {
                 let on = model.filter == f
                 Button { model.filter = f } label: {
                     Text(f.rawValue)
-                        .font(.system(size: 13, weight: on ? .semibold : .medium))
-                        .foregroundStyle(on ? Color.onYellow : Color.primary)
+                        .font(.system(size: 13, weight: .heavy))
+                        .foregroundStyle(on ? Color.onAction : Color.primary)
                         .padding(.horizontal, 12).frame(height: 28)
-                        .background(Capsule().fill(on ? Color.pluckYellow : Color.primary.opacity(0.08)))
+                        .background(Capsule().fill(on ? Color.action : Color.primary.opacity(0.08)))
                 }
                 .buttonStyle(.plain)
             }
@@ -298,13 +304,19 @@ private struct KeyboardClipRow: View {
                 Text(entry.meta).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 0)
-            if entry.pinned {
-                Image(systemName: "pin.fill").font(.system(size: 10, weight: .semibold)).foregroundStyle(.orange)
-            }
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
+        // Pinned copies get a yellow edge.
+        .overlay(alignment: .leading) {
+            if entry.pinned {
+                UnevenRoundedRectangle(topLeadingRadius: 8, bottomLeadingRadius: 8, style: .continuous)
+                    .fill(Color.pluckYellow)
+                    .frame(width: 5)
+                    .accessibilityLabel("Pinned")
+            }
+        }
         .contentShape(Rectangle())
     }
 }

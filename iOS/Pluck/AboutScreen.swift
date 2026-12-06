@@ -13,8 +13,8 @@ struct AboutScreen: View {
     var body: some View {
         Form {
             Section { header }
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+                .listRowBackground(Color.band)
+                .listRowInsets(EdgeInsets(top: 24, leading: 22, bottom: 22, trailing: 22))
 
             Section {
                 LinkRow(symbol: "bubble.left.fill", tint: .blue, title: "Send Feedback",
@@ -44,43 +44,46 @@ struct AboutScreen: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
+    /// The poster card from the website: a big "Pluck." on yellow (black at night).
     private var header: some View {
-        VStack(spacing: 14) {
-            Image("Logo")
-                .resizable()
-                .frame(width: 92, height: 92)
-                .clipShape(RoundedRectangle(cornerRadius: 21, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 21, style: .continuous).strokeBorder(Color.primary.opacity(0.08)))
-                .shadow(color: Color.pluckYellow.opacity(0.45), radius: 18, y: 8)
-            VStack(spacing: 4) {
-                Text("Pluck").font(.system(size: 30, weight: .heavy)).tracking(-0.4)
-                Text("Everything you copy, kept for you.")
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(.secondary)
-                Text(version)
-                    .font(.footnote)
-                    .foregroundStyle(.tertiary)
-                    .textSelection(.enabled)
-                    .padding(.top, 2)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top) {
+                Text("Pluck.")
+                    .font(.system(size: 72, weight: .black))
+                    .tracking(-4.6)
+                    .foregroundStyle(Color.onBand)
+                Spacer()
+                Image("Logo")
+                    .resizable()
+                    .frame(width: 52, height: 52)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .padding(.top, 8)
             }
-            .multilineTextAlignment(.center)
-            HStack(spacing: 8) {
+            Text("Everything you copy, kept for you.")
+                .font(.system(size: 18, weight: .bold))
+                .foregroundStyle(Color.onBand)
+                .padding(.top, 2)
+            HStack(spacing: 6) {
                 promise("Free")
                 promise("No account")
                 promise("No tracking")
             }
-            .padding(.top, 4)
+            .padding(.top, 16)
+            Text(version)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Color.onBand.opacity(0.6))
+                .textSelection(.enabled)
+                .padding(.top, 14)
         }
-        .frame(maxWidth: .infinity)
     }
 
     private func promise(_ text: String) -> some View {
         Label(text, systemImage: "checkmark")
-            .font(.system(size: 13, weight: .semibold))
+            .font(.system(size: 13, weight: .heavy))
             .labelStyle(PromiseLabelStyle())
             .padding(.horizontal, 11).frame(height: 30)
-            .background(Capsule().fill(Color.pluckYellow))
-            .foregroundStyle(Color.onYellow)
+            .background(Capsule().fill(Color.bandChip))
+            .foregroundStyle(Color.pluckYellow)
     }
 }
 

@@ -31,32 +31,43 @@ struct HistoryView: View {
 
     // MARK: Top
 
+    /// The bold header from the website: a yellow strip (black at night) with the
+    /// wordmark and sync status, then search.
     private var topBar: some View {
-        HStack(spacing: 10) {
+        VStack(spacing: 0) {
             HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(.secondary)
-                TextField("Search copies", text: $model.query)
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 14))
-                    .focused($searchFocused)
-                if !model.query.isEmpty {
-                    Button { model.query = "" } label: {
-                        Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary)
-                    }
-                    .buttonStyle(.plain)
+                Wordmark(size: 24)
+                Spacer()
+                if let sync = store.sync, syncOn {
+                    SyncStatusPill(sync: sync, action: model.onOpenSyncSettings)
                 }
             }
-            .padding(.horizontal, 12)
-            .frame(height: 38)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.06)))
+            .padding(.horizontal, 16)
+            .frame(height: 46)
+            .background(Color.band)
+            searchField.padding(12)
+        }
+    }
 
-            if let sync = store.sync, syncOn {
-                SyncStatusPill(sync: sync, action: model.onOpenSyncSettings)
+    private var searchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(.secondary)
+            TextField("Search copies", text: $model.query)
+                .textFieldStyle(.plain)
+                .font(.system(size: 14))
+                .focused($searchFocused)
+            if !model.query.isEmpty {
+                Button { model.query = "" } label: {
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary)
+                }
+                .buttonStyle(.plain)
             }
         }
-        .padding(12)
+        .padding(.horizontal, 12)
+        .frame(height: 38)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.06)))
     }
 
     @ViewBuilder private var banner: some View {
@@ -155,9 +166,7 @@ struct HistoryView: View {
     }
 
     private func sectionLabel(_ text: String) -> some View {
-        Text(text)
-            .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(.secondary)
+        SectionTag(text: text)
             .padding(.horizontal, 10)
             .padding(.top, 8)
             .padding(.bottom, 2)
@@ -288,13 +297,14 @@ struct ClipRow: View {
                         imagePreview(image)
                     } else {
                         titleText
-                            .font(.system(size: 13))
+                            .font(.system(size: 13, weight: selected ? .semibold : .regular))
                             .lineLimit(selected ? 6 : 1)
                             .truncationMode(.tail)
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(selected ? Color.pluckInk : Color.primary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     HStack(spacing: 5) {
+                        if onClipboard { OnClipboardTag(inverted: selected) }
                         if let url = appURL, entry.files == nil {
                             Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
                                 .resizable().frame(width: 13, height: 13)
@@ -302,7 +312,7 @@ struct ClipRow: View {
                         Text(meta)
                     }
                     .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(selected ? Color.pluckInk.opacity(0.65) : Color.secondary)
                     .lineLimit(1)
                     if accessDenied {
                         Button { NSWorkspace.shared.open(FileAccess.settingsURL) } label: {
@@ -321,14 +331,10 @@ struct ClipRow: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
+        // Selected is solid yellow, like a highlighter (the website's look).
         .background(
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .fill(selected ? Color.primary.opacity(0.08)
-                      : onClipboard ? Color.pluckYellow.opacity(0.13) : Color.clear)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .strokeBorder(Color.pluckYellow.opacity(onClipboard ? 0.45 : 0), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(selected ? Color.pluckYellow : hovering ? Color.primary.opacity(0.06) : Color.clear)
         )
         .onHover { hovering = $0 }
         .help((onClipboard ? "On the clipboard now\n" : "")
@@ -391,10 +397,11 @@ struct ClipRow: View {
                 Image(nsImage: NSWorkspace.shared.icon(forFile: file)).resizable()
             } else {
                 Image(systemName: Self.symbol(for: entry.kind))
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(selected ? Color.pluckYellow : Color.secondary)
                     .frame(width: 22, height: 22)
-                    .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color.primary.opacity(0.07)))
+                    .background(RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(selected ? Color.pluckInk : Color.primary.opacity(0.07)))
             }
         }
         .frame(width: 22, height: 22)
@@ -431,8 +438,8 @@ struct ClipRow: View {
                 .opacity(showActions ? 1 : 0)
                 .allowsHitTesting(showActions)
             Text(showNumber ? number.map { $0 <= 9 ? "⌘\($0)" : "" } ?? "" : "")
-                .font(.system(size: 11, weight: .medium).monospacedDigit())
-                .foregroundStyle(.secondary)
+                .font(.system(size: 11, weight: .bold).monospacedDigit())
+                .foregroundStyle(selected ? Color.pluckInk : Color.secondary)
                 .frame(width: showNumber ? 26 : 0, alignment: .trailing)
         }
         .padding(.top, 1)
@@ -482,11 +489,11 @@ private struct SyncStatusPill: View {
         let (symbol, text, color) = look
         Button(action: action) {
             HStack(spacing: 5) {
-                Image(systemName: symbol).font(.system(size: 11, weight: .semibold)).foregroundStyle(color)
-                Text(text).font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+                Image(systemName: symbol).font(.system(size: 10, weight: .bold)).foregroundStyle(color)
+                Text(text).font(.system(size: 11.5, weight: .bold)).foregroundStyle(.white)
             }
-            .padding(.horizontal, 8).frame(height: 24)
-            .background(Capsule().fill(color.opacity(0.12)))
+            .padding(.horizontal, 10).frame(height: 24)
+            .background(Capsule().fill(Color.bandChip))
         }
         .buttonStyle(.plain)
         .help("iCloud sync. Click for its settings.")
@@ -501,5 +508,18 @@ private struct SyncStatusPill: View {
         case .failed: ("exclamationmark.icloud", "Sync paused", .orange)
         case .unavailable: ("icloud.slash", "On this Mac only", .secondary)
         }
+    }
+}
+
+/// "ON CLIPBOARD" in a small solid tag; ink when the row itself is yellow.
+private struct OnClipboardTag: View {
+    var inverted = false
+    var body: some View {
+        Text("ON CLIPBOARD")
+            .font(.system(size: 8.5, weight: .black))
+            .tracking(0.6)
+            .foregroundStyle(inverted ? Color.pluckYellow : Color.pluckInk)
+            .padding(.horizontal, 5).padding(.vertical, 2)
+            .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(inverted ? Color.pluckInk : Color.pluckYellow))
     }
 }

@@ -19,8 +19,8 @@ struct SettingsScreen: View {
         NavigationStack {
             Form {
                 Section { header }
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 4, trailing: 4))
+                    .listRowBackground(Color.ink)
+                    .listRowInsets(EdgeInsets(top: 18, leading: 18, bottom: 18, trailing: 18))
 
                 if let sync = store.sync {
                     SyncSection(sync: sync, syncEnabled: $syncEnabled)
@@ -136,18 +136,22 @@ struct SettingsScreen: View {
         return (n == 1 ? "1 copy" : "\(n) copies") + " saved, encrypted on this device"
     }
 
+    /// An ink block with the title set like the website.
     private var header: some View {
-        HStack(spacing: 14) {
-            Image("Logo")
-                .resizable()
-                .frame(width: 56, height: 56)
-                .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(Color.primary.opacity(0.08)))
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Settings").font(.system(size: 24, weight: .bold))
-                Text(versionText).font(.footnote).foregroundStyle(.secondary)
+        HStack(alignment: .bottom) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(versionText.uppercased())
+                    .font(.system(size: 11, weight: .heavy)).tracking(1.5)
+                    .foregroundStyle(Color.pluckYellow)
+                Text("Settings")
+                    .font(.system(size: 38, weight: .black)).tracking(-1.8)
+                    .foregroundStyle(.white)
             }
             Spacer()
+            Image("Logo")
+                .resizable()
+                .frame(width: 48, height: 48)
+                .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
         }
     }
 
@@ -168,7 +172,7 @@ struct SettingsScreen: View {
     }
 
     private func label(_ text: String) -> some View {
-        Text(text).font(.system(size: 13, weight: .semibold)).foregroundStyle(.secondary).textCase(nil)
+        SectionTag(text: text).textCase(nil)
     }
 }
 
@@ -189,7 +193,7 @@ private struct SyncSection: View {
                 .padding(.vertical, 4)
             }
         } header: {
-            Text("iCloud").font(.system(size: 13, weight: .semibold)).foregroundStyle(.secondary).textCase(nil)
+            SectionTag(text: "iCloud").textCase(nil)
         } footer: {
             if !syncEnabled {
                 Text("Keeps the same history here and in Pluck on your Mac. Turn it on in both.")
