@@ -307,28 +307,9 @@ struct SettingsView: View {
                 Text("Settings")
                     .font(.system(size: 30, weight: .black))
                     .tracking(-1.3)
-                statusPill
             }
             Spacer()
             closeButton
-        }
-    }
-
-    @ViewBuilder private var statusPill: some View {
-        if !enabled {
-            pill("Off", color: .secondary, systemImage: "power")
-        } else if !accessibilityAllowed {
-            Button {
-                AccessibilityAccess.request()
-            } label: {
-                pill("Needs Accessibility access", color: .orange, systemImage: "exclamationmark.triangle.fill")
-            }
-            .buttonStyle(.plain)
-            .help("Pluck needs Accessibility access to read selected text. Click to open System Settings.")
-        } else if autoCopy {
-            pill("Active", color: .green, systemImage: "circle.fill")
-        } else {
-            pill("Recording ⌘C copies only", color: .blue, systemImage: "circle.fill")
         }
     }
 
@@ -536,7 +517,8 @@ struct SettingRow<Trailing: View>: View {
 
     var body: some View {
         // Paper: a small grey line icon, the words, the control. No tiles.
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
+        // Centred, so a switch sits level with a two-line title and caption.
+        HStack(alignment: .center, spacing: 12) {
             Image(systemName: symbol)
                 .font(.system(size: 13, weight: .regular))
                 .foregroundStyle(.secondary)
@@ -659,7 +641,7 @@ struct SearchBox: View {
 struct UpdatesRow: View {
     @ObservedObject var updates: Updates
     var body: some View {
-        SettingRow(symbol: "arrow.triangle.2.circlepath", tint: .blue, title: "Check for updates",
+        SettingRow(symbol: "arrow.triangle.2.circlepath", tint: .blue, title: "Automatic updates",
                    caption: "Asks GitHub for new versions. Nothing you copy is sent.") {
             HStack(spacing: 10) {
                 Button("Check Now") { updates.checkNow() }

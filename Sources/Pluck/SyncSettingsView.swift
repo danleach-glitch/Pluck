@@ -31,7 +31,7 @@ struct SyncSettingsView: View {
                 }
             }
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 14) {
                 bullet("lock.shield", "Each copy is encrypted on this Mac with a key only your devices have, kept in iCloud Keychain. Apple stores the encrypted copies but can't read them.")
                 bullet("arrow.triangle.2.circlepath", "Deleting or clearing a copy deletes it everywhere. If your devices keep different numbers of copies, the smaller number applies.")
                 bullet("photo", "Images count against your iCloud storage.")
@@ -89,7 +89,8 @@ struct SyncSettingsView: View {
     private func bullet(_ symbol: String, _ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(systemName: symbol).foregroundStyle(.secondary).frame(width: 16)
-            Text(text).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text(text).font(.callout).foregroundStyle(.secondary).lineSpacing(3)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

@@ -217,11 +217,11 @@ struct HistoryView: View {
         HStack(spacing: 10) {
             Toggle(isOn: Binding(get: { store.enabled }, set: { store.setEnabled($0) })) {
                 Text(store.enabled ? "Pluck is on" : "Pluck is off")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.system(size: 12.5, weight: .medium))
                     .foregroundStyle(store.enabled ? Color.primary : Color.secondary)
             }
             .toggleStyle(.switch)
-            .controlSize(.mini)
+            .controlSize(.small)
             .tint(Color.action)
             .help(store.enabled ? "Turn Pluck off: nothing is copied or saved" : "Turn Pluck on")
             Spacer(minLength: 8)
@@ -229,7 +229,7 @@ struct HistoryView: View {
         }
         .padding(.leading, 18)
         .padding(.trailing, 10)
-        .padding(.vertical, 8)
+        .padding(.vertical, 12)
     }
 
     /// Per-app exclusion, Settings, About and Quit, in one place.
