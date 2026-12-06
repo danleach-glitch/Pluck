@@ -80,6 +80,12 @@ final class SelectionWatcher {
         }
         let element = focused as! AXUIElement
 
+        // Never read, or ⌘C, a password field.
+        if SecureField.isSecure(role: stringAttribute(element, kAXRoleAttribute),
+                                subrole: stringAttribute(element, kAXSubroleAttribute)) {
+            return .nothingSelected
+        }
+
         var value: CFTypeRef?
         let result = AXUIElementCopyAttributeValue(element, kAXSelectedTextAttribute as CFString, &value)
         switch result {
@@ -92,6 +98,12 @@ final class SelectionWatcher {
         default:
             return .unsupported
         }
+    }
+
+    private static func stringAttribute(_ element: AXUIElement, _ name: String) -> String? {
+        var value: CFTypeRef?
+        AXUIElementCopyAttributeValue(element, name as CFString, &value)
+        return value as? String
     }
 
     private static func isTextRole(_ element: AXUIElement) -> Bool {
