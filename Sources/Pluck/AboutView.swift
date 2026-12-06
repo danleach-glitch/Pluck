@@ -54,6 +54,8 @@ struct AboutView: View {
             .background(Color(nsColor: .windowBackgroundColor))
         }
         .frame(width: 340, height: 380)
+        // Drag anywhere but the close button to move the card.
+        .gesture(WindowDragGesture())
     }
 }
 

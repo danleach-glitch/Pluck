@@ -61,7 +61,8 @@ struct SettingsView: View {
         .padding(.bottom, 24)
         .frame(width: Self.size.width, height: Self.size.height, alignment: .top)
         .background(Color(nsColor: .windowBackgroundColor))
-        .overlay(alignment: .topTrailing) { closeButton }
+        // Drag anywhere that isn't a control to move the window.
+        .gesture(WindowDragGesture())
         .onAppear(perform: refresh)
         .onReceive(tick) { _ in refresh() }
         .confirmationDialog("Clear all saved copies?", isPresented: $confirmClear) {
@@ -82,7 +83,6 @@ struct SettingsView: View {
         .buttonStyle(.plain)
         .keyboardShortcut("w", modifiers: .command)
         .help("Close (⌘W)")
-        .padding(12)
     }
 
     // MARK: Tabs
@@ -145,6 +145,8 @@ struct SettingsView: View {
                 .toggleStyle(.switch)
                 .controlSize(.large)
                 .help(enabled ? "Turn Pluck off everywhere" : "Turn Pluck on")
+            Divider().frame(height: 24).padding(.horizontal, 4)
+            closeButton
         }
     }
 
