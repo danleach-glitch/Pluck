@@ -19,6 +19,7 @@ struct AboutScreen: View {
             .frame(maxWidth: .infinity)
             .background(Color.band.ignoresSafeArea(edges: .top))
         Form {
+            Group {
 
             Section {
                 LinkRow(symbol: "bubble.left.fill", tint: .blue, title: "Send Feedback",
@@ -41,10 +42,13 @@ struct AboutScreen: View {
                     .frame(maxWidth: .infinity)
                     .padding(.top, 12)
             }
+            }
+            // Flat rows, like the history list: white by day, black by night.
+            .listRowBackground(Color.flat)
         }
         .scrollContentBackground(.hidden)
         }
-        .background(Color.page)
+        .background(Color.flat)
     }
 
     /// The poster card from the website: a big "Pluck" on yellow (black at night).

@@ -16,7 +16,12 @@ struct HistoryScreen: View {
     @State private var viewing: ClipEntry?
     @FocusState private var searchFocused: Bool
 
-    private var results: [ClipEntry] { store.history.search(query) }
+    @State private var kindFilter: ClipKind?
+    private var results: [ClipEntry] {
+        let found = store.history.search(query)
+        guard let kindFilter else { return found }
+        return found.filter { $0.kind == kindFilter }
+    }
 
     var body: some View {
         NavigationStack {
@@ -87,7 +92,7 @@ struct HistoryScreen: View {
     /// The bold header from the website: a yellow block (black at night) with
     /// the wordmark, sync status, Settings and search.
     private var headerBand: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 12) {
             HStack(alignment: .center, spacing: 10) {
                 Wordmark(size: 44)
                 statusPill
@@ -103,6 +108,7 @@ struct HistoryScreen: View {
                 .accessibilityLabel("Settings")
             }
             SearchField(text: $query, focused: $searchFocused, fill: .onBandField)
+            kindFilters
         }
         .padding(.horizontal, 20)
         .padding(.top, 6)
@@ -196,9 +202,10 @@ struct HistoryScreen: View {
             Image(systemName: query.isEmpty ? "doc.on.clipboard" : "magnifyingglass")
                 .font(.system(size: 30, weight: .light))
                 .foregroundStyle(.tertiary)
-            Text(query.isEmpty ? "Nothing copied yet" : "No copies match “\(query)”")
+            Text(!query.isEmpty ? "No copies match “\(query)”"
+                 : kindFilter.map { "No \(Self.filterName($0).lowercased()) yet" } ?? "Nothing copied yet")
                 .font(.system(.subheadline, weight: .medium))
-            if query.isEmpty {
+            if query.isEmpty, kindFilter == nil {
                 Text(syncEnabled ? "Copies from your Mac show up here. Copy something on this device, then tap Add to Pluck to save it."
                                  : "Copy something, then tap Add to Pluck to save it. Or share text to Pluck from any app.")
                     .font(.footnote)
@@ -208,6 +215,51 @@ struct HistoryScreen: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 50)
+    }
+
+    // MARK: Type filters
+
+    private static let filterKinds: [ClipKind] = [.text, .link, .image, .files]
+
+    static func filterName(_ kind: ClipKind) -> String {
+        switch kind {
+        case .text: "Text"
+        case .link: "Links"
+        case .image: "Images"
+        case .files: "Files"
+        }
+    }
+
+    /// All, Text, Links, Images, Files: pills under the search, on the header block.
+    private var kindFilters: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                filterPill("All", symbol: nil, on: kindFilter == nil) { kindFilter = nil }
+                ForEach(Self.filterKinds, id: \.self) { kind in
+                    filterPill(Self.filterName(kind), symbol: nil, on: kindFilter == kind) {
+                        kindFilter = kindFilter == kind ? nil : kind
+                    }
+                }
+            }
+        }
+        .scrollClipDisabled()
+    }
+
+    private func filterPill(_ title: String, symbol: String?, on: Bool, action: @escaping () -> Void) -> some View {
+        Button {
+            withAnimation(.snappy(duration: 0.2)) { action() }
+            UISelectionFeedbackGenerator().selectionChanged()
+        } label: {
+            HStack(spacing: 5) {
+                if let symbol { Image(systemName: symbol).font(.system(size: 12, weight: .heavy)) }
+                Text(title).font(.system(size: 14, weight: .heavy))
+            }
+            .foregroundStyle(on ? Color.onAction : Color.onBand)
+            .padding(.horizontal, 15).frame(height: 32)
+            .background(Capsule().fill(on ? Color.action : Color.onBand.opacity(0.12)))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     // MARK: Hardware keyboard (iPad)

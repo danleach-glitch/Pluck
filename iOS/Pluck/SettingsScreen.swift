@@ -20,6 +20,7 @@ struct SettingsScreen: View {
             VStack(spacing: 0) {
             header
             Form {
+                Group {
 
                 if let sync = store.sync {
                     SyncSection(sync: sync, syncEnabled: $syncEnabled)
@@ -67,7 +68,7 @@ struct SettingsScreen: View {
                             Text("Open Settings").frame(maxWidth: .infinity)
                         }
                         .buttonStyle(YellowButtonStyle())
-                        .listRowBackground(Color.card)
+                        .listRowBackground(Color.flat)
                     }
                 } header: { label("Keyboard") }
 
@@ -103,10 +104,13 @@ struct SettingsScreen: View {
                         }
                     }
                 }
+                }
+                // Flat rows, like the history list: white by day, black by night.
+                .listRowBackground(Color.flat)
             }
             .scrollContentBackground(.hidden)
             }
-            .background(Color.page)
+            .background(Color.flat)
             // No Done button: drag the sheet down to close it.
             .toolbar(.hidden, for: .navigationBar)
             .confirmationDialog("Clear all saved copies?", isPresented: $confirmClear, titleVisibility: .visible) {
