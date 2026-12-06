@@ -41,18 +41,32 @@ struct SettingsScreen: View {
                     }
                     TileRow(symbol: "trash", tint: .red, title: "Clear history",
                             caption: countCaption) {
-                        Button("Clear…") { confirmClear = true }
+                        Button("Clear") { confirmClear = true }
+                            .fontWeight(.semibold)
+                            .tint(.red)
                             .disabled(store.history.recent.isEmpty)
                     }
                 } header: { label("History") }
 
                 Section {
+                    let ready = KeyboardStatus.hasFullAccess
                     TileRow(symbol: "keyboard", tint: .pluckYellow, glyph: .onYellow, title: "Pluck keyboard",
-                            caption: "Type a copy into any app. Add it in Settings → General → Keyboard → Keyboards, then turn on Allow Full Access so it can read your history.") {
-                        EmptyView()
+                            caption: "Type a copy into any app.") {
+                        pill(ready ? "Ready" : "Not set up", color: ready ? .green : .orange,
+                             symbol: ready ? "checkmark" : "exclamationmark")
                     }
-                    Button { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } } label: {
-                        Text("Open Settings").frame(maxWidth: .infinity)
+                    if !ready {
+                        VStack(alignment: .leading, spacing: 6) {
+                            step(1, "Open Settings, then Keyboards")
+                            step(2, "Turn on Pluck")
+                            step(3, "Turn on Allow Full Access, so it can read your history. Nothing is sent anywhere.")
+                        }
+                        .padding(.vertical, 4)
+                        Button { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } } label: {
+                            Text("Open Settings").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(YellowButtonStyle())
+                        .listRowBackground(Color.card)
                     }
                 } header: { label("Keyboard") }
 
@@ -140,6 +154,17 @@ struct SettingsScreen: View {
     private var versionText: String {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
         return "Pluck \(v)"
+    }
+
+    private func step(_ n: Int, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text("\(n)")
+                .font(.caption.weight(.bold))
+                .frame(width: 20, height: 20)
+                .background(Circle().fill(Color.primary.opacity(0.08)))
+            Text(text).font(.subheadline).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private func label(_ text: String) -> some View {

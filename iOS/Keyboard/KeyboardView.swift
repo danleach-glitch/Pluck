@@ -16,7 +16,32 @@ final class KeyboardModel: ObservableObject {
     @Published private(set) var fullAccess = false
     @Published var showsGlobe = true
     @Published var toast: String?
+    @Published var filter: Filter = .all
     var actions = Actions()
+
+    /// Quick filters above the list (a keyboard has no room for a search field).
+    enum Filter: String, CaseIterable, Identifiable {
+        case all = "All", pinned = "Pinned", links = "Links", images = "Images"
+        var id: Self { self }
+    }
+
+    /// The filters worth showing: only those that match something.
+    var filters: [Filter] {
+        guard entries.count > 5 else { return [] }
+        let shown = Filter.allCases.filter { $0 == .all || !matching($0).isEmpty }
+        return shown.count > 1 ? shown : []
+    }
+
+    var shown: [ClipEntry] { matching(filter) }
+
+    private func matching(_ filter: Filter) -> [ClipEntry] {
+        switch filter {
+        case .all: entries
+        case .pinned: entries.filter(\.pinned)
+        case .links: entries.filter { $0.kind == .link }
+        case .images: entries.filter(\.isImage)
+        }
+    }
     private var storage: PhoneStorage?
 
     func reload(fullAccess: Bool) {
@@ -25,6 +50,7 @@ final class KeyboardModel: ObservableObject {
         if storage == nil { storage = try? PhoneStorage() }
         let saved = storage?.load() ?? []
         entries = saved.filter(\.pinned) + saved.filter { !$0.pinned }
+        if !filters.contains(filter) { filter = .all }
     }
 
     /// One press of delete: a character, with the system click and a tap you can feel.
@@ -145,17 +171,38 @@ struct KeyboardView: View {
     }
 
     private var list: some View {
-        ScrollView {
-            LazyVStack(spacing: 6) {
-                ForEach(model.entries) { entry in
-                    Button { model.use(entry) } label: { KeyboardClipRow(entry: entry) }
-                        .buttonStyle(KeyStyle())
+        VStack(spacing: 6) {
+            if !model.filters.isEmpty { filterBar }
+            ScrollView {
+                LazyVStack(spacing: 6) {
+                    ForEach(model.shown) { entry in
+                        Button { model.use(entry) } label: { KeyboardClipRow(entry: entry) }
+                            .buttonStyle(KeyStyle())
+                    }
                 }
+                .padding(.vertical, 2)
             }
-            .padding(.vertical, 2)
+            .scrollIndicators(.hidden)
+            .modifier(NoScrollEdgeEffect())
         }
-        .scrollIndicators(.hidden)
-        .modifier(NoScrollEdgeEffect())
+    }
+
+    private var filterBar: some View {
+        HStack(spacing: 6) {
+            ForEach(model.filters) { f in
+                let on = model.filter == f
+                Button { model.filter = f } label: {
+                    Text(f.rawValue)
+                        .font(.system(size: 13, weight: on ? .semibold : .medium))
+                        .foregroundStyle(on ? Color.onYellow : Color.primary)
+                        .padding(.horizontal, 12).frame(height: 28)
+                        .background(Capsule().fill(on ? Color.pluckYellow : Color.primary.opacity(0.08)))
+                }
+                .buttonStyle(.plain)
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 2)
     }
 
     private var fullAccessHelp: some View {
@@ -175,7 +222,7 @@ struct KeyboardView: View {
         VStack(spacing: 6) {
             Image(systemName: "doc.on.clipboard").font(.system(size: 24, weight: .light)).foregroundStyle(.tertiary)
             Text("Nothing copied yet").font(.system(size: 15, weight: .semibold))
-            Text("Tap Save Clipboard, or copy something on your Mac with iCloud sync on.")
+            Text("Copy something, then tap Save Clipboard. With iCloud sync on, copies from your Mac show up here too.")
                 .font(.system(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
         .padding(.horizontal, 20)

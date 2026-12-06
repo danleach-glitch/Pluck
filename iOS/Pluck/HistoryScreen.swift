@@ -11,6 +11,7 @@ struct HistoryScreen: View {
     @State private var query = ""
     @State private var showSettings = ProcessInfo.processInfo.arguments.contains("-PluckShowSettings")
     @State private var toast: String?
+    @State private var viewing: ClipEntry?
     @FocusState private var searchFocused: Bool
 
     private var results: [ClipEntry] { store.history.search(query) }
@@ -25,7 +26,7 @@ struct HistoryScreen: View {
                 }
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
-                .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
+                .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
 
                 let pinned = results.filter(\.pinned)
                 let recent = results.filter { !$0.pinned }
@@ -45,7 +46,14 @@ struct HistoryScreen: View {
             .listStyle(.insetGrouped)
             .listSectionSpacing(10)
             .scrollContentBackground(.hidden)
+            // iPad: one readable column, not the full width of the screen.
+            .frame(maxWidth: Layout.columnWidth)
+            .frame(maxWidth: .infinity)
             .background(Color.page)
+            .background { shortcuts }
+            .sheet(item: $viewing) { entry in
+                ClipDetail(entry: entry) { store.copy(entry); show("Copied") }
+            }
             .scrollDismissesKeyboard(.immediately)
             .refreshable { store.sync?.fetchNow() }
             .toolbar(.hidden, for: .navigationBar)
@@ -67,28 +75,21 @@ struct HistoryScreen: View {
     // MARK: Header
 
     private var header: some View {
-        HStack(spacing: 12) {
-            Image("Logo")
-                .resizable()
-                .frame(width: 44, height: 44)
-                .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(Color.primary.opacity(0.08)))
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Pluck").font(.system(size: 26, weight: .bold))
-                statusPill
-            }
+        HStack(spacing: 10) {
+            Text("Pluck").font(.system(size: 30, weight: .bold))
+            statusPill
             Spacer()
             Button { showSettings = true } label: {
                 Image(systemName: "gearshape")
                     .font(.system(size: 17, weight: .medium))
                     .foregroundStyle(.secondary)
-                    .frame(width: 40, height: 40)
+                    .frame(width: 36, height: 36)
                     .background(Circle().fill(Color.primary.opacity(0.06)))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Settings")
         }
-        .padding(.top, 8)
+        .padding(.top, 4)
     }
 
     @ViewBuilder private var statusPill: some View {
@@ -111,7 +112,7 @@ struct HistoryScreen: View {
         }
         .buttonStyle(RowButtonStyle())
         .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
-        .listRowBackground(Color.card)
+        .listRowBackground(store.isOnClipboard(entry) ? Color.clipboardTint : Color.card)
         // Icons only (VoiceOver still reads the names). Explicit tints, or the
         // app's yellow accent would colour Delete.
         .swipeActions(edge: .trailing) {
@@ -129,6 +130,7 @@ struct HistoryScreen: View {
         .contextMenu {
             Button { store.copy(entry); show("Copied") } label: { Label("Copy", systemImage: "doc.on.doc") }
             if !entry.isImage {
+                Button { viewing = entry } label: { Label("View", systemImage: "text.viewfinder") }
                 ShareLink(item: entry.text) { Label("Share", systemImage: "square.and.arrow.up") }
             }
             Button { store.togglePin(entry) } label: {
@@ -176,8 +178,8 @@ struct HistoryScreen: View {
             Text(query.isEmpty ? "Nothing copied yet" : "No copies match “\(query)”")
                 .font(.system(.subheadline, weight: .medium))
             if query.isEmpty {
-                Text(syncEnabled ? "Copies from your Mac show up here. Tap Paste to save what you copied on this device."
-                                 : "Tap Paste to save what you copied, or share text to Pluck from any app.")
+                Text(syncEnabled ? "Copies from your Mac show up here. Copy something on this device, then tap Paste to save it."
+                                 : "Copy something, then tap Paste to save it. Or share text to Pluck from any app.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -185,6 +187,25 @@ struct HistoryScreen: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 50)
+    }
+
+    // MARK: Hardware keyboard (iPad)
+
+    /// ⌘F searches and ⌘1–9 copy the nth copy, as on the Mac.
+    private var shortcuts: some View {
+        let order = results.filter(\.pinned) + results.filter { !$0.pinned }
+        return ZStack {
+            Button("Search") { searchFocused = true }.keyboardShortcut("f")
+            ForEach(0..<min(9, order.count), id: \.self) { i in
+                Button("Copy \(i + 1)") {
+                    store.copy(order[i])
+                    show(order[i].isImage ? "Image copied" : "Copied")
+                }
+                .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")))
+            }
+        }
+        .opacity(0)
+        .accessibilityHidden(true)
     }
 
     // MARK: Bottom bar and toast
@@ -258,10 +279,10 @@ struct SyncPill: View {
 
     var body: some View {
         switch sync.status {
-        case .upToDate: pill("Synced with iCloud", color: .green, symbol: "circle.fill")
-        case .syncing, .starting, .off: pill("Syncing…", color: .blue, symbol: "arrow.triangle.2.circlepath")
+        case .upToDate: pill("Synced", color: .green, symbol: "circle.fill")
+        case .syncing, .starting, .off: pill("Syncing", color: .blue, symbol: "arrow.triangle.2.circlepath")
         case .noAccount: pill("Sign in to iCloud", color: .orange, symbol: "exclamationmark.triangle.fill")
-        case .waitingForKey, .keyMismatch: pill("Waiting for your Mac's key", color: .orange, symbol: "key.fill")
+        case .waitingForKey, .keyMismatch: pill("Waiting for key", color: .orange, symbol: "key.fill")
         case .failed: pill("Sync paused", color: .orange, symbol: "exclamationmark.triangle.fill")
         case .unavailable: pill("On this device only", color: .secondary, symbol: "iphone")
         }
@@ -316,18 +337,14 @@ struct ClipRow: View {
                 if let image = entry.image {
                     imagePreview(image)
                 } else {
-                    Text(ClipboardHistory.menuTitle(for: entry.text, maxLength: 220))
+                    titleText
                         .font(.system(size: 16))
-                        .lineLimit(3)
+                        .lineLimit(2)
                         .foregroundStyle(.primary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .multilineTextAlignment(.leading)
                 }
                 HStack(spacing: 5) {
-                    if onClipboard {
-                        ClipboardDot()
-                        Text("On clipboard ·").fontWeight(.medium)
-                    }
                     Text(entry.meta)
                 }
                 .font(.system(size: 12))
@@ -339,11 +356,21 @@ struct ClipRow: View {
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(.orange)
                     .padding(.top, 3)
+                    .accessibilityLabel("Pinned")
             }
         }
+        .accessibilityValue(onClipboard ? "On the clipboard" : "")
         .padding(.horizontal, 14)
         .padding(.vertical, 11)
         .contentShape(Rectangle())
+    }
+
+    /// Links show their host, with the rest of the address dimmed.
+    private var titleText: Text {
+        if let link = entry.linkParts {
+            return Text(link.host) + Text(link.rest).foregroundColor(.secondary)
+        }
+        return Text(ClipboardHistory.menuTitle(for: entry.text, maxLength: 220))
     }
 
     private func imagePreview(_ image: ClipImage) -> some View {
@@ -365,5 +392,33 @@ struct ClipRow: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .task(id: image.hash) { thumbnail = await store.thumbnail(image) }
+    }
+}
+
+/// The whole of a long copy, to read before copying it.
+struct ClipDetail: View {
+    let entry: ClipEntry
+    let copy: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                Text(entry.text)
+                    .font(.body)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(20)
+            }
+            .background(Color.page)
+            .navigationTitle(entry.meta)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Copy") { copy(); dismiss() }.fontWeight(.semibold).tint(.pluckInk)
+                }
+            }
+        }
     }
 }

@@ -18,6 +18,12 @@ extension Color {
     static let page = Color(uiColor: .systemGroupedBackground)
     /// A card: white in light mode, a lifted grey in dark mode.
     static let card = Color(uiColor: .secondarySystemGroupedBackground)
+    /// The row of the copy that's on the clipboard now, tinted Pluck yellow.
+    static let clipboardTint = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.27, green: 0.24, blue: 0.13, alpha: 1)
+            : UIColor(red: 1, green: 0.97, blue: 0.85, alpha: 1)
+    })
 }
 
 /// Where a copy came from. Mac apps aren't installed here, so the name and
@@ -167,4 +173,9 @@ struct YellowPasteButton: UIViewRepresentable {
     }
 
     func updateUIView(_ target: Target, context: Context) { target.onPaste = onPaste }
+}
+
+/// Shared sizes. On iPad, screens keep to one readable column.
+enum Layout {
+    static let columnWidth: CGFloat = 680
 }
