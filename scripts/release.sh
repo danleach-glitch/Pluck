@@ -1,15 +1,27 @@
 #!/bin/zsh
 # Builds, notarizes and publishes a Pluck release, then prints the Homebrew cask.
 #
-# One-time setup: store notarization credentials in the Keychain as a profile:
-#   xcrun notarytool store-credentials pluck-notary \
-#     --apple-id <apple-id> --team-id KZRA8PTJ5Z --password <app-specific-password>
+# Notarization uses an App Store Connect API key, from the environment or from an
+# env file (default ~/.pluck-release/apple.env) with these lines:
+#   ASC_KEY_ID=…  ASC_ISSUER_ID=…  ASC_KEY_PATH=/path/to/AuthKey_….p8
+# Without a key it falls back to a notarytool Keychain profile (NOTARY_PROFILE,
+# default pluck-notary).
 #
 # Usage: scripts/release.sh            (version comes from Resources/Info.plist)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-PROFILE="${NOTARY_PROFILE:-pluck-notary}"
+APPLE_ENV="${APPLE_ENV:-$HOME/.pluck-release/apple.env}"
+if [[ -z "${ASC_KEY_ID:-}" && -f "$APPLE_ENV" ]]; then
+  for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_PATH; do
+    export "$name=$(sed -n "s/^$name=//p" "$APPLE_ENV")"
+  done
+fi
+if [[ -n "${ASC_KEY_ID:-}" ]]; then
+  NOTARY_AUTH=(--key "${ASC_KEY_PATH/#\~/$HOME}" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID")
+else
+  NOTARY_AUTH=(--keychain-profile "${NOTARY_PROFILE:-pluck-notary}")
+fi
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Resources/Info.plist)"
 TAG="v$VERSION"
 ZIP="dist/Pluck-$VERSION.zip"
@@ -26,7 +38,7 @@ codesign -dv dist/Pluck.app 2>&1 | grep -q "Authority=Developer ID Application" 
 echo "Notarizing…"
 rm -f "$ZIP"
 ditto -c -k --keepParent dist/Pluck.app "$ZIP"
-xcrun notarytool submit "$ZIP" --keychain-profile "$PROFILE" --wait
+xcrun notarytool submit "$ZIP" "${NOTARY_AUTH[@]}" --wait --timeout 30m
 xcrun stapler staple dist/Pluck.app
 spctl -a -vv dist/Pluck.app
 
