@@ -5,7 +5,8 @@
 #   scripts/ios-device.sh [device-udid]
 #
 # Development-signed, but synced against the real (Production) iCloud
-# database, so it shares history with the App Store Mac app.
+# database, so it shares history with the App Store Mac app. The build number
+# is the time, like TestFlight's: a lower one leaves the TestFlight copy in place.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -23,9 +24,10 @@ xcodebuild -project iOS/PluckiOS.xcodeproj -scheme PluckiOS -configuration Debug
   -allowProvisioningUpdates -allowProvisioningDeviceRegistration \
   -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" \
   -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-  PLUCK_CLOUDKIT_ENVIRONMENT=Production build -quiet
+  PLUCK_CLOUDKIT_ENVIRONMENT=Production CURRENT_PROJECT_VERSION="$(date -u +%Y%m%d%H%M)" build -quiet
 
 echo "==> Installing"
 xcrun devicectl device install app --device "$DEVICE" "$DD/Build/Products/Debug-iphoneos/Pluck.app" -q
+xcrun devicectl device info apps --device "$DEVICE" --bundle-id com.danleach.Pluck | tail -1
 xcrun devicectl device process launch --device "$DEVICE" com.danleach.Pluck -q || echo "Installed; unlock the phone to open it."
 echo "==> Done"
