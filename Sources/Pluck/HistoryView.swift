@@ -66,7 +66,7 @@ struct HistoryView: View {
         } else if !store.accessibilityAllowed {
             bannerRow(icon: "exclamationmark.triangle.fill", color: .orange,
                       text: "Copy on select needs Accessibility access.", action: "Allow…") {
-                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+                AccessibilityAccess.request()
             }
         }
     }
