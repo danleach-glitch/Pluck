@@ -21,10 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         history = ClipboardHistory(items: defaults.stringArray(forKey: Key.history) ?? [])
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        if let button = statusItem.button {
-            button.image = NSImage(systemSymbolName: "doc.on.clipboard", accessibilityDescription: "Pluck")
-            button.image?.isTemplate = true
-        }
+        statusItem.button?.image = MenuBarIcon.make()
         menu.delegate = self
         statusItem.menu = menu
 
