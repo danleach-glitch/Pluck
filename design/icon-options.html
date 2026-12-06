@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pluck icon options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a designer's proof sheet, calm and exact, for picking one icon.
+   IDEA: a highlighter-marked proof: each option proofed at real sizes, like a printer's sample sheet.
+   PICTURE: the icons themselves, large, then shrunk to Dock and Finder sizes, and glyphs in a real menu bar.
+   COLOUR and TYPE: white paper, ink, highlighter yellow #ffe14d as the one accent. Instrument Sans + Inter.
+   LAYOUT: two bands (app icon, menu bar glyph); each a grid of lettered option cards, recommendation marked. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121316);--ink:light-dark(#16171c,#eceef2);--soft:light-dark(#5d616c,#a3a8b3);--card:light-dark(#f5f5f2,#1c1e23);--line:light-dark(#e2e2dc,#2c2f36);--hl:#ffe14d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Instrument Sans",Inter,sans-serif;font-weight:600;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05}
+h1 mark{background:linear-gradient(transparent 55%,var(--hl) 55%);color:inherit;padding:0 .08em}
+h2{font-size:26px;line-height:1.15;margin-bottom:6px}
+h3{font-size:19px;line-height:1.2;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.lede{color:var(--soft);max-width:62ch;margin:12px 0 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:18px;margin-top:24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.card.rec{outline:3px solid var(--hl);outline-offset:-1px}
+.letter{font-size:13px;font-weight:600;background:var(--ink);color:var(--bg);border-radius:6px;padding:1px 7px}
+.tag{font-size:13px;font-weight:500;background:var(--hl);color:#16171c;border-radius:6px;padding:1px 8px}
+.hero{display:grid;place-items:center;padding:6px 0}
+.hero svg{width:min(100%,176px);height:auto;filter:drop-shadow(0 10px 18px rgba(0,0,0,.18))}
+.sizes{display:flex;align-items:flex-end;gap:14px;justify-content:center}
+.sizes svg{filter:drop-shadow(0 2px 4px rgba(0,0,0,.15))}
+.card p{margin:0;color:var(--soft);font-size:15px}
+.bar{display:flex;align-items:center;justify-content:flex-end;gap:14px;height:30px;padding:0 12px;border-radius:8px;font:500 13px/1 -apple-system,system-ui,sans-serif}
+.bar.light{background:#ececec;color:#1a1a1a}
+.bar.dark{background:#2a2a2c;color:#f2f2f2}
+.bar .dot{width:14px;height:14px;border-radius:4px;border:1.5px solid currentColor;opacity:.55}
+.bar .on{background:rgba(127,127,127,.28);border-radius:5px;padding:3px 5px;display:grid}
+.bar svg{width:18px;height:18px;display:block}
+.bars{display:grid;gap:8px}
+.big{display:grid;place-items:center;height:110px}
+.big svg{width:72px;height:72px}
+footer{color:var(--soft);font-size:14px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <clipPath id="sq"><rect width="100" height="100" rx="23"/></clipPath>
+    <linearGradient id="gInk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f3347"/><stop offset="1" stop-color="#151722"/></linearGradient>
+    <linearGradient id="gYel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe866"/><stop offset="1" stop-color="#ffc93a"/></linearGradient>
+    <linearGradient id="gPaper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eef0f4"/></linearGradient>
+    <linearGradient id="gSteel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f6f9"/><stop offset=".5" stop-color="#aeb4bf"/><stop offset="1" stop-color="#e4e7ec"/></linearGradient>
+    <filter id="lift" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy="2.5" stdDeviation="2" flood-color="#000" flood-opacity=".35"/></filter>
+
+    <!-- A: tweezers lifting a highlighted line off a page -->
+    <symbol id="iconA" viewBox="0 0 100 100"><g clip-path="url(#sq)">
+      <rect width="100" height="100" fill="url(#gInk)"/>
+      <rect x="16" y="30" width="54" height="58" rx="5" fill="url(#gPaper)"/>
+      <g fill="#c7ccd6"><rect x="23" y="40" width="40" height="4" rx="2"/><rect x="23" y="62" width="34" height="4" rx="2"/><rect x="23" y="72" width="40" height="4" rx="2"/></g>
+      <rect x="23" y="50" width="40" height="6" rx="3" fill="none" stroke="#ffd84a" stroke-width="1.2" stroke-dasharray="2 2"/>
+      <g filter="url(#lift)"><rect x="30" y="38" width="40" height="9" rx="3" fill="url(#gYel)" transform="rotate(-10 50 42)"/></g>
+      <g stroke-linecap="round" filter="url(#lift)">
+        <path d="M92 6 L66 34" stroke="url(#gSteel)" stroke-width="4.5"/>
+        <path d="M92 6 L71 40" stroke="url(#gSteel)" stroke-width="4.5"/>
+      </g>
+    </g></symbol>
+
+    <!-- B: bold yellow, one line pulled out of the paragraph -->
+    <symbol id="iconB" viewBox="0 0 100 100"><g clip-path="url(#sq)">
+      <rect width="100" height="100" fill="url(#gYel)"/>
+      <g fill="#1b1c22"><rect x="20" y="24" width="60" height="9" rx="4.5"/><rect x="20" y="62" width="60" height="9" rx="4.5"/><rect x="20" y="76" width="40" height="9" rx="4.5"/></g>
+      <rect x="20" y="43" width="60" height="9" rx="4.5" fill="none" stroke="#1b1c22" stroke-opacity=".3" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <g filter="url(#lift)"><rect x="30" y="37" width="60" height="13" rx="6.5" fill="#fff"/></g>
+    </g></symbol>
+
+    <!-- C: a P drawn with a highlighter stroke -->
+    <symbol id="iconC" viewBox="0 0 100 100"><g clip-path="url(#sq)">
+      <rect width="100" height="100" fill="url(#gInk)"/>
+      <path d="M40 30 H55 a14 14 0 0 1 0 28 H40" fill="none" stroke="url(#gYel)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="27" y="22" width="13" height="58" rx="6.5" fill="#fff"/>
+    </g></symbol>
+
+    <!-- D: stack of recent copies, top one highlighted -->
+    <symbol id="iconD" viewBox="0 0 100 100"><g clip-path="url(#sq)">
+      <rect width="100" height="100" fill="#f4f5f8"/>
+      <rect x="26" y="18" width="52" height="46" rx="7" fill="#d9dce3" transform="rotate(8 52 41)"/>
+      <rect x="22" y="24" width="52" height="46" rx="7" fill="#e7e9ee" transform="rotate(-6 48 47)"/>
+      <g filter="url(#lift)"><rect x="20" y="32" width="58" height="50" rx="7" fill="#fff"/></g>
+      <rect x="28" y="42" width="38" height="8" rx="2.5" fill="url(#gYel)"/>
+      <g fill="#c7ccd6"><rect x="28" y="56" width="42" height="4" rx="2"/><rect x="28" y="65" width="32" height="4" rx="2"/></g>
+    </g></symbol>
+
+    <!-- Menu bar glyphs: monochrome, 18x18 -->
+    <symbol id="gA" viewBox="0 0 18 18"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M16 2 L8.5 9.5"/><path d="M16 2 L10.5 11"/></g><rect x="1.5" y="10.5" width="9" height="3.2" rx="1.2" fill="currentColor" transform="rotate(-10 6 12)"/><path d="M2 16 H12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".5"/></symbol>
+    <symbol id="gB" viewBox="0 0 18 18"><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 3.5 H14"/><path d="M2 12.5 H14"/><path d="M2 16 H9"/></g><rect x="4" y="6" width="12.5" height="3.6" rx="1.8" fill="currentColor"/></symbol>
+    <symbol id="gC" viewBox="0 0 18 18"><rect x="4" y="2" width="3" height="14" rx="1.5" fill="currentColor"/><path d="M6 3.5 H10 a3.5 3.5 0 0 1 0 7 H6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="gD" viewBox="0 0 18 18"><g fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2.5" y="5.5" width="11" height="10" rx="2"/><path d="M5.5 3 H13.5 a2 2 0 0 1 2 2 V12" stroke-linecap="round"/></g><rect x="4.5" y="8" width="7" height="2.4" rx="1" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+
+<section class="band">
+  <h1><mark>Pluck</mark> icon options</h1>
+  <p class="lede">Pluck needs two icons. The <b>app icon</b> shows in Finder, Launchpad and Login Items. The <b>menu bar glyph</b> is the one you'll see every day, so it matters more. Letters match across both sections, so you can pick one pair or mix.</p>
+</section>
+
+<section class="band" style="padding-top:0">
+  <h2>App icon</h2>
+  <p class="lede">Each shown large, then at Dock (64), Finder (32) and list (16) sizes. Check the small ones: that's where most icons fail.</p>
+  <div class="grid" id="apps"></div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <h2>Menu bar glyph</h2>
+  <p class="lede">Single-colour so macOS can tint it for light and dark menu bars. Shown at real size in both, highlighted as if the menu is open.</p>
+  <div class="grid" id="glyphs"></div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <footer>Rough concepts drawn for comparison. The chosen one gets redrawn cleanly at every macOS icon size.</footer>
+</section>
+
+<script>
+{
+  const apps = [
+    {k:'A', name:'Tweezers', d:'Steel tweezers lift a highlighted line off a page. Says "pluck" literally. Most detail, so it gets busy at 16px.'},
+    {k:'B', name:'Pulled line', rec:true, d:'One line slides out of a paragraph on highlighter yellow. Bold, clearest at small sizes, stands out in Finder.'},
+    {k:'C', name:'Highlighter P', d:'A P whose bowl is a highlighter stroke. Works as a logo too. Says less about what the app does.'},
+    {k:'D', name:'Copy stack', d:'Fanned cards with the newest highlighted: the history list. Light and calm, but looks like many clipboard apps.'}
+  ];
+  const glyphs = [
+    {k:'A', name:'Tweezers', d:'Tweezers holding a strip. Distinctive, but thin lines at 18px.'},
+    {k:'B', name:'Pulled line', rec:true, d:'Text lines with one solid bar shifted out. Reads at any size and matches the app\'s idea.'},
+    {k:'C', name:'P mark', d:'The highlighter P, solid. Clean, but just a letter in the menu bar.'},
+    {k:'D', name:'Stacked doc', d:'Two pages with a highlighted line. Familiar, close to the system clipboard symbol.'}
+  ];
+  const use = (id, s) => `<svg width="${s}" height="${s}" viewBox="0 0 100 100"><use href="#${id}"/></svg>`;
+  const head = o => `<h3><span class="letter">${o.k}</span>${o.name}${o.rec ? '<span class="tag">Recommended</span>' : ''}</h3>`;
+  document.getElementById('apps').innerHTML = apps.map(o => `
+    <article class="card${o.rec ? ' rec' : ''}">
+      ${head(o)}
+      <div class="hero"><svg viewBox="0 0 100 100" width="176" height="176"><use href="#icon${o.k}"/></svg></div>
+      <div class="sizes">${[64,32,16].map(s => use('icon' + o.k, s)).join('')}</div>
+      <p>${o.d}</p>
+    </article>`).join('');
+  const g = (id, cls) => `<svg viewBox="0 0 18 18" class="${cls||''}"><use href="#${id}"/></svg>`;
+  const bar = (k, mode) => `<div class="bar ${mode}"><span class="dot"></span><span class="on">${g('g' + k)}</span><span class="dot"></span><span>Sun 6 Dec 9:41</span></div>`;
+  document.getElementById('glyphs').innerHTML = glyphs.map(o => `
+    <article class="card${o.rec ? ' rec' : ''}">
+      ${head(o)}
+      <div class="big" style="color:var(--ink)">${g('g' + o.k)}</div>
+      <div class="bars">${bar(o.k, 'light')}${bar(o.k, 'dark')}</div>
+      <p>${o.d}</p>
+    </article>`).join('');
+}
+</script>
+</body>
+</html>
