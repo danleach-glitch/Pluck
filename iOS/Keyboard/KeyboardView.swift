@@ -307,6 +307,12 @@ private struct KeyboardClipRow: View {
     let entry: ClipEntry
     @State private var thumbnail: UIImage?
 
+    static func fit(_ size: CGSize, maxWidth: CGFloat, maxHeight: CGFloat) -> CGSize {
+        guard size.width > 0, size.height > 0 else { return CGSize(width: maxHeight, height: maxHeight) }
+        let scale = min(maxWidth / size.width, maxHeight / size.height)
+        return CGSize(width: size.width * scale, height: size.height * scale)
+    }
+
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: KindTile.symbol(for: entry.kind))
@@ -317,13 +323,12 @@ private struct KeyboardClipRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 if let image = entry.image {
                     if let thumb = thumbnail ?? model.cachedThumbnail(image) {
+                        // Sized to the picture itself, so the rounded corners fit it. No border.
+                        let size = Self.fit(thumb.size, maxWidth: 160, maxHeight: 56)
                         Image(uiImage: thumb)
                             .resizable()
-                            .aspectRatio(contentMode: .fit)
-                            .frame(maxWidth: 160, maxHeight: 56, alignment: .leading)
+                            .frame(width: size.width, height: size.height)
                             .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                .strokeBorder(Color.primary.opacity(0.12), lineWidth: 1))
                     } else {
                         Label("Image \(image.dimensions)", systemImage: "photo")
                             .font(.system(size: 15))
