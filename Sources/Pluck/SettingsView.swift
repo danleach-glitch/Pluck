@@ -66,10 +66,53 @@ struct SettingsView: View {
         .gesture(WindowDragGesture())
         .onAppear(perform: refresh)
         .onReceive(tick) { _ in refresh() }
-        .confirmationDialog("Clear all saved copies?", isPresented: $confirmClear) {
-            Button("Clear History", role: .destructive) { store.clearUnpinned(); refresh() }
-        } message: {
-            Text("Pinned copies are kept. This can't be undone.")
+        .overlay {
+            if confirmClear { clearConfirmation }
+        }
+    }
+
+    /// Our own confirmation card: the system dialog's red-on-dark-red button is hard to read.
+    private var clearConfirmation: some View {
+        ZStack {
+            Color.black.opacity(0.55)
+                .onTapGesture { confirmClear = false }
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Clear all saved copies?")
+                    .font(.system(size: 16, weight: .bold))
+                Text("Pinned copies are kept. This can't be undone.")
+                    .font(.system(size: 13))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 10) {
+                    Button { confirmClear = false } label: {
+                        Text("Cancel")
+                            .font(.system(size: 13, weight: .semibold))
+                            .frame(maxWidth: .infinity, minHeight: 34)
+                            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.primary.opacity(0.1)))
+                            .contentShape(Rectangle())
+                    }
+                    .keyboardShortcut(.cancelAction)
+                    Button {
+                        store.clearUnpinned(); refresh(); confirmClear = false
+                    } label: {
+                        Text("Clear History")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity, minHeight: 34)
+                            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color(red: 0.86, green: 0.2, blue: 0.18)))
+                            .contentShape(Rectangle())
+                    }
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 10)
+            }
+            .padding(22)
+            .frame(width: 320)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(nsColor: NSColor(name: nil) { a in
+                a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(white: 0.19, alpha: 1) : .white
+            })))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.primary.opacity(0.12)))
+            .shadow(color: .black.opacity(0.35), radius: 24, y: 10)
         }
     }
 
