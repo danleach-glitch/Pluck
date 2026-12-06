@@ -4,7 +4,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// The history, laid out like the Mac's menu bar panel: a header, a search
-/// field, pinned and recent copies, and Add to Pluck at the bottom.
+/// field, pinned and recent copies, and a + to add what you copied.
 struct HistoryScreen: View {
     @ObservedObject var store: PhoneStore
     @AppStorage(PhonePref.syncEnabled) private var syncEnabled = false
@@ -172,8 +172,8 @@ struct HistoryScreen: View {
                 .font(.system(size: 28, weight: .black))
                 .tracking(-1)
             Text(!query.isEmpty ? "Nothing you copied contains “\(query)”."
-                 : syncEnabled ? "Copies from your Mac show up here. Copy something on this device, then tap Add to Pluck to save it."
-                 : "Copy something, then tap Add to Pluck to save it. Or share text to Pluck from any app.")
+                 : syncEnabled ? "Copies from your Mac show up here. Copy something on this device, then tap + to save it."
+                 : "Copy something, then tap + to save it. Or share text to Pluck from any app.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -244,12 +244,12 @@ struct HistoryScreen: View {
 
     // MARK: Bottom bar and toast
 
+    /// Add to Pluck: a floating yellow circle with a +, bottom right.
     private var bottomBar: some View {
         HStack {
             Spacer()
-            // Our own button, in the logo's type. Unlike the system Paste button,
-            // iOS asks "Allow Paste?" unless Settings > Pluck > Paste from Other
-            // Apps is set to Allow.
+            // Our own button. Unlike the system Paste button, iOS asks "Allow
+            // Paste?" unless Settings > Pluck > Paste from Other Apps is Allow.
             Button {
                 let board = UIPasteboard.general
                 guard board.hasStrings || board.hasImages || board.hasURLs else {
@@ -259,26 +259,22 @@ struct HistoryScreen: View {
                 store.add(pasted: board.itemProviders)
                 show("Saved to Pluck")
             } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "plus").font(.system(size: 17, weight: .black))
-                    Text("Add to Pluck").font(.system(size: 19, weight: .black)).tracking(-0.8)
-                }
-                .foregroundStyle(Color.onAction)
-                .padding(.horizontal, 26)
-                .frame(height: 56)
-                .background(Capsule().fill(Color.action))
+                Image(systemName: "plus")
+                    .font(.system(size: 24, weight: .bold))
+                    .foregroundStyle(Color.onYellow)
+                    .frame(width: 60, height: 60)
+                    .background(Circle().fill(Color.pluckYellow))
+                    .contentShape(Circle())
             }
             .buttonStyle(.plain)
-            .shadow(color: .black.opacity(0.18), radius: 12, y: 5)
-            Spacer()
+            .shadow(color: .black.opacity(0.22), radius: 10, y: 4)
+            .accessibilityLabel("Add to Pluck")
+            .accessibilityHint("Saves what you copied")
         }
-        .padding(.top, 10)
-        .padding(.bottom, 6)
-        .background(alignment: .bottom) {
-            LinearGradient(colors: [Color.flat.opacity(0), Color.flat], startPoint: .top, endPoint: .center)
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
-        }
+        .padding(.trailing, 22)
+        .padding(.bottom, 8)
+        .frame(maxWidth: Layout.columnWidth)
+        .frame(maxWidth: .infinity)
     }
 
     @ViewBuilder private var toastView: some View {
