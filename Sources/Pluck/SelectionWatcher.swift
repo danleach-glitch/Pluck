@@ -41,14 +41,23 @@ final class SelectionWatcher {
         let shiftClick = event.modifierFlags.contains(.shift)
         guard dragged || multiClick || shiftClick else { return }
 
+        // The app the selection was made in. If a different app is in front by the
+        // time we act, do nothing, so ⌘C can never land in the wrong app.
+        guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier else { return }
+
         // Let the target app finish updating its selection first.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
-            self?.copySelection()
+            self?.copySelection(expectedPID: pid)
         }
     }
 
-    private func copySelection() {
+    private static func isFrontmost(_ pid: pid_t) -> Bool {
+        NSWorkspace.shared.frontmostApplication?.processIdentifier == pid
+    }
+
+    private func copySelection(expectedPID: pid_t) {
         guard let app = NSWorkspace.shared.frontmostApplication,
+              app.processIdentifier == expectedPID,
               app.bundleIdentifier != Bundle.main.bundleIdentifier,
               !exclusions.isExcluded(app.bundleIdentifier) else { return }
 
@@ -62,7 +71,8 @@ final class SelectionWatcher {
         case .nothingSelected:
             break
         case .unsupported:
-            if useCopyFallback { Self.sendCommandC() }
+            // Re-check right before the keystroke: reading the selection takes time.
+            if useCopyFallback, Self.isFrontmost(expectedPID) { Self.sendCommandC() }
         }
     }
 
