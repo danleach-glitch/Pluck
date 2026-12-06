@@ -41,6 +41,8 @@ extension Color {
     /// Main buttons: ink with yellow text by day, yellow with ink text by night.
     static let action = dynamic(inkUI, yellowUI)
     static let onAction = dynamic(yellowUI, inkUI)
+    /// The history list: flat white by day, black by night (no grey cards).
+    static let flat = dynamic(.white, .black)
 }
 
 /// Where a copy came from. Mac apps aren't installed here, so the name and
@@ -187,6 +189,33 @@ struct SectionTag: View {
 }
 
 /// A small solid yellow tag, such as "NOW" on the copy that's on the clipboard.
+/// What a copy is (text, link, image, files) as a yellow tile with an ink
+/// symbol; inverted (ink tile, yellow symbol) on a yellow row.
+struct KindTile: View {
+    let kind: ClipKind
+    var size: CGFloat = 30
+    var inverted = false
+
+    static func symbol(for kind: ClipKind) -> String {
+        switch kind {
+        case .text: "text.alignleft"
+        case .link: "link"
+        case .image: "photo"
+        case .files: "doc"
+        }
+    }
+
+    var body: some View {
+        Image(systemName: Self.symbol(for: kind))
+            .font(.system(size: size * 0.45, weight: .bold))
+            .foregroundStyle(inverted ? Color.pluckYellow : Color.onYellow)
+            .frame(width: size, height: size)
+            .background(RoundedRectangle(cornerRadius: size * 0.26, style: .continuous)
+                .fill(inverted ? Color.ink : Color.pluckYellow))
+            .accessibilityHidden(true)
+    }
+}
+
 struct YellowTag: View {
     let text: String
     /// Ink with yellow text, for use on a yellow background.

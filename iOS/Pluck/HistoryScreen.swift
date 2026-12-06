@@ -59,7 +59,7 @@ struct HistoryScreen: View {
             }
             }
             }
-            .background(Color.page)
+            .background(Color.flat)
             .background { shortcuts }
             .sheet(item: $viewing) { entry in
                 ClipDetail(entry: entry) { store.copy(entry); show("Copied") }
@@ -136,7 +136,7 @@ struct HistoryScreen: View {
         .buttonStyle(RowButtonStyle())
         .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
         // The copy on the clipboard is marked in solid Pluck yellow, like a highlighter.
-        .listRowBackground(store.isOnClipboard(entry) ? Color.pluckYellow : Color.card)
+        .listRowBackground(store.isOnClipboard(entry) ? Color.pluckYellow : Color.flat)
         // Icons only (VoiceOver still reads the names). Explicit tints, or the
         // app's yellow accent would colour Delete.
         .swipeActions(edge: .trailing) {
@@ -262,7 +262,7 @@ struct HistoryScreen: View {
         .padding(.top, 10)
         .padding(.bottom, 6)
         .background(alignment: .bottom) {
-            LinearGradient(colors: [Color.page.opacity(0), Color.page], startPoint: .top, endPoint: .center)
+            LinearGradient(colors: [Color.flat.opacity(0), Color.flat], startPoint: .top, endPoint: .center)
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
         }
@@ -385,7 +385,7 @@ struct ClipRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            SourceTile(bundleID: entry.appBundleID, size: 30)
+            KindTile(kind: entry.kind, size: 30, inverted: onClipboard)
             VStack(alignment: .leading, spacing: 5) {
                 if let image = entry.image {
                     imagePreview(image)

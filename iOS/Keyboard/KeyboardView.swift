@@ -290,7 +290,7 @@ private struct KeyboardClipRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
-            SourceTile(bundleID: entry.appBundleID, size: 24)
+            KindTile(kind: entry.kind, size: 24)
             VStack(alignment: .leading, spacing: 2) {
                 if let image = entry.image {
                     Label("Image \(image.dimensions)", systemImage: "photo")
