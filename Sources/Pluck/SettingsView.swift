@@ -9,6 +9,11 @@ import PluckCore
 extension Color {
     static let pluckYellow = Color(red: 1, green: 0.847, blue: 0.29)
     static let pluckInk = Color(red: 0.106, green: 0.11, blue: 0.133)
+    /// A raised surface: white in light mode, a lighter grey than the window in dark mode.
+    static let raised = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(white: 1, alpha: 0.14) : .white
+    })
 }
 
 struct SettingsView: View {
@@ -43,13 +48,7 @@ struct SettingsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             header
-            Picker("", selection: $tab) {
-                Text("General").tag(Tab.general)
-                Text(visibleExcluded.isEmpty ? "Excluded Apps" : "Excluded Apps (\(visibleExcluded.count))").tag(Tab.excluded)
-            }
-            .labelsHidden()
-            .pickerStyle(.segmented)
-            .frame(maxWidth: .infinity)
+            tabBar
 
             switch tab {
             case .general: generalTab
@@ -83,6 +82,49 @@ struct SettingsView: View {
         .keyboardShortcut("w", modifiers: .command)
         .help("Close (⌘W)")
         .padding(12)
+    }
+
+    // MARK: Tabs
+
+    private var tabBar: some View {
+        HStack(spacing: 4) {
+            tabButton(.general, title: "General", symbol: "slider.horizontal.3", count: nil)
+            tabButton(.excluded, title: "Excluded Apps", symbol: "hand.raised", count: visibleExcluded.count)
+        }
+        .padding(4)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.primary.opacity(0.06)))
+    }
+
+    private func tabButton(_ value: Tab, title: String, symbol: String, count: Int?) -> some View {
+        let selected = tab == value
+        return Button {
+            withAnimation(.easeOut(duration: 0.15)) { tab = value }
+        } label: {
+            HStack(spacing: 7) {
+                Image(systemName: symbol).font(.system(size: 13, weight: .semibold))
+                Text(title).font(.system(size: 13, weight: .semibold))
+                if let count, count > 0 {
+                    Text("\(count)")
+                        .font(.system(size: 11, weight: .bold))
+                        .monospacedDigit()
+                        .padding(.horizontal, 6).padding(.vertical, 1)
+                        .background(Capsule().fill(selected ? Color.pluckYellow : Color.primary.opacity(0.1)))
+                        .foregroundStyle(selected ? Color.pluckInk : Color.secondary)
+                }
+            }
+            .foregroundStyle(selected ? Color.primary : Color.secondary)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 10)
+            .background {
+                if selected {
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .fill(Color.raised)
+                        .shadow(color: .black.opacity(0.12), radius: 2, y: 1)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: Header
@@ -184,10 +226,9 @@ struct SettingsView: View {
                 .foregroundStyle(.secondary)
                 .padding(.leading, 4)
 
-            HStack(spacing: 8) {
-                TextField("Search", text: $search)
-                    .textFieldStyle(.roundedBorder)
-                addMenu
+            HStack(spacing: 10) {
+                SearchBox(text: $search, prompt: "Search excluded apps")
+                addButton
             }
 
             ScrollView {
@@ -213,23 +254,36 @@ struct SettingsView: View {
         }
     }
 
-    private var addMenu: some View {
-        Menu {
+    /// Opens a menu of open apps plus "Choose from Applications…". An AppKit menu,
+    /// because SwiftUI's Menu can't be styled as a full-size button on macOS.
+    private var addButton: some View {
+        Button {
+            let menu = NSMenu()
             let running = runningAppsToOffer
             if !running.isEmpty {
-                Section("Open Apps") {
-                    ForEach(running, id: \.id) { app in
-                        Button { setExcluded(excluded + [app.id]) } label: {
-                            Label { Text(app.name) } icon: { Image(nsImage: app.icon) }
-                        }
-                    }
+                menu.addItem(NSMenuItem.sectionHeader(title: "Open Apps"))
+                for app in running {
+                    let item = ClosureMenuItem(title: app.name) { setExcluded(excluded + [app.id]) }
+                    item.image = app.icon
+                    menu.addItem(item)
                 }
+                menu.addItem(.separator())
             }
-            Button("Choose from Applications…", action: chooseApps)
+            menu.addItem(ClosureMenuItem(title: "Choose from Applications…", action: chooseApps))
+            guard let window = NSApp.keyWindow, let view = window.contentView else { return }
+            menu.popUp(positioning: nil, at: window.mouseLocationOutsideOfEventStream, in: view)
         } label: {
-            Label("Add", systemImage: "plus")
+            HStack(spacing: 6) {
+                Image(systemName: "plus").font(.system(size: 12, weight: .bold))
+                Text("Add App").font(.system(size: 13, weight: .semibold))
+            }
+            .foregroundStyle(Color.pluckInk)
+            .padding(.horizontal, 14)
+            .frame(height: 36)
+            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.pluckYellow))
+            .contentShape(Rectangle())
         }
-        .fixedSize()
+        .buttonStyle(.plain)
     }
 
     // MARK: Data
@@ -389,7 +443,7 @@ struct ExcludedAppRow: View {
             Button(action: onRemove) {
                 Image(systemName: "minus.circle.fill")
                     .font(.system(size: 16))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.white, .red)
             }
             .buttonStyle(.plain)
             .help("Allow copying in this app again")
@@ -420,4 +474,52 @@ private struct PillLabelStyle: LabelStyle {
             configuration.title
         }
     }
+}
+
+/// A 36pt rounded search field with an icon and a clear button.
+struct SearchBox: View {
+    @Binding var text: String
+    let prompt: String
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(.secondary)
+            TextField(prompt, text: $text)
+                .textFieldStyle(.plain)
+                .font(.system(size: 13))
+                .focused($focused)
+            if !text.isEmpty {
+                Button { text = "" } label: {
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary)
+                }
+                .buttonStyle(.plain)
+                .help("Clear search")
+            }
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 36)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.06)))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .strokeBorder(focused ? Color.accentColor.opacity(0.7) : Color.primary.opacity(0.08), lineWidth: focused ? 2 : 1))
+        .contentShape(Rectangle())
+        .onTapGesture { focused = true }
+    }
+}
+
+/// An NSMenuItem that runs a closure.
+final class ClosureMenuItem: NSMenuItem {
+    private let handler: () -> Void
+
+    init(title: String, action handler: @escaping () -> Void) {
+        self.handler = handler
+        super.init(title: title, action: #selector(run), keyEquivalent: "")
+        target = self
+    }
+
+    required init(coder: NSCoder) { fatalError("not used") }
+
+    @objc private func run() { handler() }
 }
