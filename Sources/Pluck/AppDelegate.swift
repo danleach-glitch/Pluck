@@ -158,13 +158,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func showAbout() {
         if aboutWindow == nil {
             let view = AboutView(close: { [weak self] in self?.aboutWindow?.orderOut(nil) })
-            let w = makeWindow(view, title: "About Pluck", style: [.titled, .fullSizeContentView])
-            w.titleVisibility = .hidden
-            w.titlebarAppearsTransparent = true
-            w.isMovableByWindowBackground = true
-            for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
-                w.standardWindowButton(button)?.isHidden = true
-            }
+            let w = BorderlessCardWindow(content: view, size: NSSize(width: 340, height: 380))
+            w.title = "About Pluck"
             // Clicking anywhere else dismisses it, like a popover.
             NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: w, queue: .main) { _ in
                 w.orderOut(nil)
