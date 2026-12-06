@@ -1,5 +1,6 @@
 import AppKit
 import ApplicationServices
+import PluckCore
 
 /// Watches mouse gestures that usually select text (drag, double/triple click, shift-click)
 /// and copies the selection to the clipboard.
@@ -7,6 +8,8 @@ final class SelectionWatcher {
     var isEnabled = true
     /// When an app doesn't expose its selection over Accessibility, send ⌘C instead.
     var useCopyFallback = true
+    /// Apps where selecting text never copies.
+    var exclusions = AppExclusions(bundleIDs: [])
 
     private var downMonitor: Any?
     private var upMonitor: Any?
@@ -46,7 +49,8 @@ final class SelectionWatcher {
 
     private func copySelection() {
         guard let app = NSWorkspace.shared.frontmostApplication,
-              app.bundleIdentifier != Bundle.main.bundleIdentifier else { return }
+              app.bundleIdentifier != Bundle.main.bundleIdentifier,
+              !exclusions.isExcluded(app.bundleIdentifier) else { return }
 
         switch Self.selectedText(pid: app.processIdentifier) {
         case .text(let text):

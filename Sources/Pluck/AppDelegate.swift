@@ -37,6 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func applySettings() {
         watcher.isEnabled = defaults.bool(forKey: Pref.autoCopy)
         watcher.useCopyFallback = defaults.bool(forKey: Pref.fallback)
+        watcher.exclusions = AppExclusions(bundleIDs: defaults.stringArray(forKey: Pref.excludedApps) ?? [])
         let limit = defaults.integer(forKey: Pref.historyLimit)
         if limit != history.limit {
             history = ClipboardHistory(items: history.items, limit: limit)
@@ -91,6 +92,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         menu.addItem(.separator())
+        if let app = NSWorkspace.shared.frontmostApplication,
+           let id = app.bundleIdentifier, id != Bundle.main.bundleIdentifier {
+            let name = app.localizedName ?? id
+            let exclude = item("Don't Copy on Select in \(name)", #selector(toggleExclusion(_:)))
+            exclude.representedObject = id
+            exclude.state = watcher.exclusions.isExcluded(id) ? .on : .off
+            menu.addItem(exclude)
+        }
         let clear = item("Clear History", #selector(clearHistoryFromMenu))
         clear.isEnabled = !history.items.isEmpty
         menu.addItem(clear)
@@ -119,6 +128,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func clearHistoryFromMenu() { clearHistory() }
+
+    @objc private func toggleExclusion(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String else { return }
+        var exclusions = AppExclusions(bundleIDs: defaults.stringArray(forKey: Pref.excludedApps) ?? [])
+        exclusions.toggle(id)
+        defaults.set(exclusions.bundleIDs, forKey: Pref.excludedApps) // applySettings picks it up
+    }
 
     @objc private func requestAccessibility() {
         let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
