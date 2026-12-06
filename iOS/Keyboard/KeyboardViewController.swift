@@ -38,5 +38,6 @@ final class KeyboardViewController: UIInputViewController {
         super.viewWillAppear(animated)
         model.showsGlobe = needsInputModeSwitchKey
         model.reload(fullAccess: hasFullAccess)
+        KeyboardStatus.note(fullAccess: hasFullAccess)
     }
 }

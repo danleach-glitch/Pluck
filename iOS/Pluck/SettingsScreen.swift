@@ -12,6 +12,7 @@ struct SettingsScreen: View {
     @State private var confirmClear = false
     @State private var confirmDelete = false
     @State private var deleteError: String?
+    @State private var showOnboarding = false
 
     var body: some View {
         NavigationStack {
@@ -61,6 +62,12 @@ struct SettingsScreen: View {
                             caption: "Share text, a link or an image and choose Save to Pluck.") { EmptyView() }
                     TileRow(symbol: "square.2.layers.3d.fill", tint: .purple, title: "Shortcuts",
                             caption: "Get Clipboard, then Save to Pluck. Run it with Back Tap or the Action button.") { EmptyView() }
+                    Button { showOnboarding = true } label: {
+                        TileRow(symbol: "sparkles", tint: .pluckYellow, glyph: .onYellow, title: "How Pluck Works") {
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                        }
+                    }
+                    .foregroundStyle(.primary)
                 } header: { label("Saving from other apps") }
 
                 if store.sync != nil {
@@ -92,6 +99,9 @@ struct SettingsScreen: View {
                         catch { deleteError = "Couldn't delete: \(error.localizedDescription)" }
                     }
                 }
+            }
+            .fullScreenCover(isPresented: $showOnboarding) {
+                OnboardingScreen(store: store) { showOnboarding = false }
             }
         }
     }

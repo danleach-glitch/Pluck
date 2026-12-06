@@ -9,6 +9,7 @@ enum PhonePref {
     static let historyLimit = "historyLimit"
     static let autoDeleteHours = "autoDeleteHours"
     static let syncEnabled = "syncEnabled"
+    static let onboarded = "onboarded"
     static let historyLimitChoices = [10, 25, 50, 100]
     static let autoDeleteChoices: [(hours: Int, label: String)] = [
         (0, "Never"), (1, "After 1 hour"), (24, "After 1 day"), (168, "After 7 days"), (720, "After 30 days"),

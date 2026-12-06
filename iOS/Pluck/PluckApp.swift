@@ -6,14 +6,27 @@ struct PluckApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var store = PhoneStore.shared
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(PhonePref.onboarded) private var onboarded = false
+    @State private var forceOnboarding = ProcessInfo.processInfo.arguments.contains("-PluckOnboarding")
 
     var body: some Scene {
         WindowGroup {
-            HistoryScreen(store: store)
-                .tint(Color.pluckInk)
-                #if DEBUG
-                .overlay(alignment: .bottom) { KeyboardPreview() }
-                #endif
+            Group {
+                // First launch opens on the welcome pages; finishing them reveals the history.
+                if !onboarded || forceOnboarding {
+                    OnboardingScreen(store: store) {
+                        withAnimation(.easeInOut(duration: 0.35)) { onboarded = true; forceOnboarding = false }
+                    }
+                    .transition(.opacity.combined(with: .scale(scale: 1.04)))
+                } else {
+                    HistoryScreen(store: store)
+                        #if DEBUG
+                        .overlay(alignment: .bottom) { KeyboardPreview() }
+                        #endif
+                        .transition(.opacity)
+                }
+            }
+            .tint(Color.pluckInk)
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { store.becameActive() }
