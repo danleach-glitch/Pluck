@@ -27,6 +27,8 @@ final class HistoryPanelModel: ObservableObject {
     @Published private(set) var openCount = 0
     /// Bumped to ask the list to scroll to the very top.
     @Published private(set) var scrollToTopCount = 0
+    /// ⌘ is held: rows show their ⌘1–9 shortcuts.
+    @Published var commandHeld = false
 
     let store: PluckStore
     var onChoose: (ClipEntry) -> Void = { _ in }
@@ -50,6 +52,7 @@ final class HistoryPanelModel: ObservableObject {
         store.recheckDeniedFiles()
         clipboardImageHash = store.clipboardImage.flatMap { $0.changeCount == pb.changeCount ? $0.hash : nil }
         selectFirst()
+        commandHeld = false
         openCount += 1
     }
 
@@ -89,6 +92,8 @@ final class HistoryPanelModel: ObservableObject {
         store.togglePin(entry)
         if !entry.pinned { scrollToTopCount += 1 }
     }
+
+    var selected: ClipEntry? { rows.first { $0.id == selectedID } }
 
     func remove(_ entry: ClipEntry) {
         let rows = rows
@@ -135,6 +140,7 @@ final class HistoryPanelController {
     private let panel: HistoryPanel
     private weak var button: NSStatusBarButton?
     private var keyMonitor: Any?
+    private var flagsMonitor: Any?
     private var clickMonitor: Any?
     private var resignObserver: NSObjectProtocol?
 
@@ -183,6 +189,12 @@ final class HistoryPanelController {
             guard let self, self.panel.isKeyWindow else { return event }
             return self.handleKey(event) ? nil : event
         }
+        flagsMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
+            guard let self, self.panel.isKeyWindow else { return event }
+            let held = event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command
+            if self.model.commandHeld != held { self.model.commandHeld = held }
+            return event
+        }
         // Clicks in other apps don't always take key from a non-activating panel.
         clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
             MainActor.assumeIsolated { self?.close() }
@@ -190,8 +202,9 @@ final class HistoryPanelController {
     }
 
     private func removeMonitors() {
-        [keyMonitor, clickMonitor].compactMap { $0 }.forEach(NSEvent.removeMonitor)
+        [keyMonitor, clickMonitor, flagsMonitor].compactMap { $0 }.forEach(NSEvent.removeMonitor)
         keyMonitor = nil
+        flagsMonitor = nil
         clickMonitor = nil
     }
 
@@ -208,6 +221,8 @@ final class HistoryPanelController {
         if cmd, let chars = event.charactersIgnoringModifiers {
             if let n = Int(chars), (1...9).contains(n) { model.choose(number: n); return true }
             if chars == "," { model.onOpenSettings(); return true }
+            if chars == "p", let entry = model.selected { model.togglePin(entry); return true }
+            if event.keyCode == 51, let entry = model.selected { model.remove(entry); return true } // ⌘⌫
             if chars == "w" { close(); return true }
         }
         return false

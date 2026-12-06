@@ -15,9 +15,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.0.1</string>
+	<string>1.1</string>
 	<key>CFBundleVersion</key>
-	<string>3</string>
+	<string>4</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSApplicationCategoryType</key>
@@ -32,18 +32,18 @@
 	<string>Pluck saves where the files you copy are, so it can put them back on the clipboard for you to paste. It never reads, changes or uploads them.</string>
 	<key>NSDownloadsFolderUsageDescription</key>
 	<string>Pluck saves where the files you copy are, so it can put them back on the clipboard for you to paste. It never reads, changes or uploads them.</string>
-	<key>NSRemovableVolumesUsageDescription</key>
+	<key>NSFileProviderDomainUsageDescription</key>
 	<string>Pluck saves where the files you copy are, so it can put them back on the clipboard for you to paste. It never reads, changes or uploads them.</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
 	<key>NSNetworkVolumesUsageDescription</key>
 	<string>Pluck saves where the files you copy are, so it can put them back on the clipboard for you to paste. It never reads, changes or uploads them.</string>
-	<key>NSFileProviderDomainUsageDescription</key>
+	<key>NSRemovableVolumesUsageDescription</key>
 	<string>Pluck saves where the files you copy are, so it can put them back on the clipboard for you to paste. It never reads, changes or uploads them.</string>
 	<key>PluckSyncContainer</key>
 	<string>iCloud.com.danleach.Pluck</string>
 	<key>PluckSyncKeychainGroup</key>
 	<string>KZRA8PTJ5Z.com.danleach.Pluck.shared</string>
-	<key>NSHighResolutionCapable</key>
-	<true/>
 	<key>SUFeedURL</key>
 	<string>https://raw.githubusercontent.com/danleach-glitch/Pluck/main/appcast.xml</string>
 	<key>SUPublicEDKey</key>

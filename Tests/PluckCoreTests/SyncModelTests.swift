@@ -134,3 +134,20 @@ import Testing
         #expect(SyncKeyPlan.decide(accountKey: nil, legacyKey: nil, remote: "a") == .waitForKey)
     }
 }
+
+@Suite struct ClipDisplayTests {
+    private func entry(_ text: String) -> ClipEntry { ClipEntry(text: text, date: Date()) }
+
+    @Test func linksSplitIntoHostAndRest() {
+        #expect(entry("https://www.expo.dev/accounts/dan?x=1").linkParts == LinkParts(host: "expo.dev", rest: "/accounts/dan?x=1"))
+        #expect(entry("https://getpluck.app/").linkParts == LinkParts(host: "getpluck.app", rest: ""))
+        #expect(entry("  http://a.com/b \n").kind == .link)
+    }
+
+    @Test func otherTextIsText() {
+        #expect(entry("getpluck.app").kind == .text)
+        #expect(entry("see https://a.com").kind == .text)
+        #expect(entry("ftp://a.com/x").kind == .text)
+        #expect(entry("mailto:a@b.com").kind == .text)
+    }
+}

@@ -22,6 +22,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
         store = PluckStore()
         store.afterPasteboardWrite = { [monitor] in monitor.ignoreCurrent() }
+        #if DEBUG
+        // -PluckRenderPanel <path> [dark|light] [-cmd] [-select]: draw the panel to a PNG and quit.
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "-PluckRenderPanel"), i + 1 < args.count {
+            let dark = args.count > i + 2 && args[i + 2] == "dark"
+            // Demo copies (never saved), drawn in a plain stack: ImageRenderer skips lazy stacks.
+            let now = Date()
+            let demo: [ClipEntry] = [
+                ("CopyQ", "com.google.Chrome", 26, true), ("getpluck", "com.google.Chrome", 8, false),
+                ("https://lovepluck.com/", "com.google.Chrome", 8, false),
+                ("https://expo.dev/accounts/danleach/projects/danleach/builds/a811bc27-94f1-4c55", "com.apple.Terminal", 8, false),
+                ("Gate B32, boarding 18:40", "com.apple.MobileSMS", 60, false),
+                ("func syncApply(received: [ReceivedClip], removed: @escaping (ClipEntry) -> Bool)", "com.apple.dt.Xcode", 90, false),
+            ].map { ClipEntry(text: $0.0, date: now.addingTimeInterval(Double(-$0.2 * 60)), appBundleID: $0.1, pinned: $0.3) }
+            let selectedIndex = args.contains("-select") ? 2 : -1
+            let rows = VStack(alignment: .leading, spacing: 2) {
+                ForEach(Array(demo.enumerated()), id: \.element.id) { n, entry in
+                    ClipRow(entry: entry, store: self.store, number: n + 1, selected: n == selectedIndex,
+                            onClipboard: entry.text == "getpluck", showNumber: args.contains("-cmd"),
+                            onChoose: {}, onPin: {}, onRemove: {})
+                }
+            }
+            .padding(8).frame(width: 400).background(Color(nsColor: .windowBackgroundColor))
+            let renderer = ImageRenderer(content: rows.environment(\.colorScheme, dark ? .dark : .light))
+            renderer.scale = 2
+            if let image = renderer.cgImage {
+                try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?
+                    .write(to: URL(fileURLWithPath: args[i + 1]))
+            }
+            exit(0)
+        }
+        #endif
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let button = statusItem.button {
@@ -42,6 +74,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         applySettings()
         watcher.start()
+        #if DEBUG
+        // -PluckShowPanel: open the panel at launch, to check its layout.
+        if ProcessInfo.processInfo.arguments.contains("-PluckShowPanel") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.panel.open() }
+        }
+        #endif
         NotificationCenter.default.addObserver(self, selector: #selector(applySettings),
                                                name: UserDefaults.didChangeNotification, object: nil)
 
