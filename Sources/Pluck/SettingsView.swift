@@ -21,7 +21,11 @@ struct SettingsView: View {
     let close: () -> Void
     var updates: Updates?
 
+    #if Sparkle
     static let size = NSSize(width: 500, height: 690)
+    #else
+    static let size = NSSize(width: 500, height: 630)  // no update row
+    #endif
 
     enum Tab: Hashable { case general, excluded }
 
