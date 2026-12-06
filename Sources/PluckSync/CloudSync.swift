@@ -92,6 +92,8 @@ public final class CloudSync: ObservableObject {
     private var saved: Saved
     private var retryTask: Task<Void, Never>?
     private var startTask: Task<Void, Never>?
+    /// The signed-in Apple Account's CloudKit user record name, once known.
+    private var user: String?
 
     /// Kept on disk between launches.
     private struct Saved: Codable {
@@ -101,6 +103,8 @@ public final class CloudSync: ObservableObject {
         var systemFields: [String: Data] = [:]
         /// Which key the ledger and engine state belong to.
         var keyFingerprint: String?
+        /// Which Apple Account (CloudKit user record name) they belong to.
+        var user: String?
     }
 
     /// Whether this build can use iCloud at all. Self-builds and Developer ID
@@ -166,7 +170,10 @@ public final class CloudSync: ObservableObject {
         } catch let error as CKError where error.code == .zoneNotFound || error.code == .userDeletedZone {
             // Nothing there.
         }
-        SyncKeychain.delete(group: config.keychainGroup)
+        if let user = try? await container.userRecordID().recordName {
+            SyncKeychain.delete(group: config.keychainGroup, user: user)
+        }
+        SyncKeychain.delete(group: config.keychainGroup, user: nil)
         resetSaved(fingerprint: nil)
     }
 
@@ -194,17 +201,28 @@ public final class CloudSync: ObservableObject {
             scheduleRetry()
             return
         }
-        do {
-            _ = try await database.modifyRecordZones(saving: [CKRecordZone(zoneID: zoneID)], deleting: [])
-        }
+        let user = try await container.userRecordID().recordName
         try Task.checkCancellation()
-        guard let crypto = try await resolveKey() else {
+        if saved.user != user {
+            // Another Apple Account's state (or none yet): start this account's fresh.
+            resetSaved(fingerprint: nil)
+            saved.user = user
+            persist()
+        }
+        self.user = user
+        _ = try await database.modifyRecordZones(saving: [CKRecordZone(zoneID: zoneID)], deleting: [])
+        try Task.checkCancellation()
+        guard let crypto = try await resolveKey(user: user) else {
             try Task.checkCancellation()
             scheduleRetry()
             return
         }
         try Task.checkCancellation()
-        if saved.keyFingerprint != crypto.fingerprint { resetSaved(fingerprint: crypto.fingerprint) }
+        if saved.keyFingerprint != crypto.fingerprint {
+            resetSaved(fingerprint: crypto.fingerprint)
+            saved.user = user
+            persist()
+        }
         self.crypto = crypto
 
         let delegate = EngineDelegate(owner: self)
@@ -223,29 +241,38 @@ public final class CloudSync: ObservableObject {
 
     /// The sync key, making it if no device has yet. Nil means wait: another
     /// device made it and iCloud Keychain hasn't delivered it, or the keys differ.
-    private func resolveKey() async throws -> SyncCrypto? {
-        let remoteFingerprint = try await fetchMetaFingerprint()
-        if let key = try SyncKeychain.load(group: config.keychainGroup) {
-            let crypto = SyncCrypto(masterKey: key)
-            switch remoteFingerprint {
-            case crypto.fingerprint?:
-                return crypto
-            case nil:
-                return try await claimMeta(crypto) ? crypto : nil
-            default:
-                status = .keyMismatch
-                return nil
-            }
-        }
-        if remoteFingerprint != nil {
+    private func resolveKey(user: String) async throws -> SyncCrypto? {
+        let group = config.keychainGroup
+        let remote = try await fetchMetaFingerprint()
+        let accountKey = try SyncKeychain.load(group: group, user: user)
+        let legacyKey = try SyncKeychain.load(group: group, user: nil)
+        let plan = SyncKeyPlan.decide(accountKey: accountKey.map { SyncCrypto(masterKey: $0).fingerprint },
+                                      legacyKey: legacyKey.map { SyncCrypto(masterKey: $0).fingerprint },
+                                      remote: remote)
+        switch plan {
+        case .useAccountKey:
+            return accountKey.map(SyncCrypto.init(masterKey:))
+        case .adoptLegacyKey:
+            guard let legacyKey else { return nil }
+            try SyncKeychain.store(legacyKey, group: group, user: user)
+            return SyncCrypto(masterKey: legacyKey)
+        case .claimAccountKey:
+            guard let accountKey else { return nil }
+            let crypto = SyncCrypto(masterKey: accountKey)
+            return try await claimMeta(crypto) ? crypto : nil
+        case .createKey:
+            let crypto = SyncCrypto(masterKey: try SyncKeychain.create(group: group, user: user))
+            if try await claimMeta(crypto) { return crypto }
+            // Another device got there first; its key will arrive through iCloud Keychain.
+            SyncKeychain.delete(group: group, user: user)
+            return nil
+        case .waitForKey:
             status = .waitingForKey
             return nil
+        case .mismatch:
+            status = .keyMismatch
+            return nil
         }
-        let crypto = SyncCrypto(masterKey: try SyncKeychain.create(group: config.keychainGroup))
-        if try await claimMeta(crypto) { return crypto }
-        // Another device got there first; its key will arrive through iCloud Keychain.
-        SyncKeychain.delete(group: config.keychainGroup)
-        return nil
     }
 
     private var metaID: CKRecord.ID { CKRecord.ID(recordName: "meta", zoneID: zoneID) }

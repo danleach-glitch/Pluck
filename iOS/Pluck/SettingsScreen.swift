@@ -185,7 +185,7 @@ private struct SyncSection: View {
         case .off, .starting: return "Starting…"
         case .unavailable: return "This build can't use iCloud."
         case .noAccount: return "Sign in to iCloud in the Settings app to sync."
-        case .waitingForKey: return "Waiting for the sync key from your Mac. Check that iCloud Keychain is on."
+        case .waitingForKey: return "Waiting for the sync key from your other device. Check that iCloud Keychain is on there and on this device."
         case .keyMismatch: return "This device's sync key doesn't match. Waiting for iCloud Keychain, or delete from iCloud below and turn sync on again."
         case .syncing: return "Syncing…"
         case .upToDate(let date): return "Up to date, \(date.formatted(date: .omitted, time: .shortened))"

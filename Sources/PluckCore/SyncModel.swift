@@ -182,3 +182,35 @@ extension ClipboardHistory {
         return true
     }
 }
+
+/// What to do about the sync key when sync starts, from the fingerprints of the
+/// keys this device holds and the one recorded in iCloud. Each Apple Account
+/// has its own key, so a device that switches accounts never seals one
+/// account's copies with the other's key.
+public enum SyncKeyPlan: Equatable, Sendable {
+    /// This account's key matches iCloud: sync.
+    case useAccountKey
+    /// The key from before keys were per account matches iCloud: use it and file it under this account.
+    case adoptLegacyKey
+    /// This device has the account's key and iCloud has none yet: record it.
+    case claimAccountKey
+    /// No device has made a key for this account: make one and record it.
+    case createKey
+    /// iCloud has a key this device doesn't (yet): wait for iCloud Keychain.
+    case waitForKey
+    /// This device's key for the account differs from iCloud's.
+    case mismatch
+
+    public static func decide(accountKey: String?, legacyKey: String?, remote: String?) -> SyncKeyPlan {
+        if let accountKey {
+            guard let remote else { return .claimAccountKey }
+            return accountKey == remote ? .useAccountKey : .mismatch
+        }
+        guard let remote else {
+            // An old key with nothing in iCloud may belong to another Apple
+            // Account (or to data since deleted): never reuse it, start fresh.
+            return .createKey
+        }
+        return legacyKey == remote ? .adoptLegacyKey : .waitForKey
+    }
+}

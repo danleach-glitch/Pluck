@@ -63,7 +63,7 @@ struct SyncSettingsView: View {
         case .off, .starting: return "Starting…"
         case .unavailable: return "This build of Pluck can't use iCloud."
         case .noAccount: return "Sign in to iCloud in System Settings to sync."
-        case .waitingForKey: return "Waiting for the sync key from your other device. Check that iCloud Keychain is on."
+        case .waitingForKey: return "Waiting for the sync key from your other device. Check that iCloud Keychain is on there and on this Mac."
         case .keyMismatch: return "This Mac's sync key doesn't match your other devices'. Waiting for iCloud Keychain, or start over below."
         case .syncing: return "Syncing…"
         case .upToDate(let date): return "Up to date, \(date.formatted(date: .omitted, time: .shortened))"

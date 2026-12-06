@@ -110,3 +110,27 @@ import Testing
         #expect(h.entries.count == 2)
     }
 }
+
+@Suite struct SyncKeyPlanTests {
+    @Test func accountKey() {
+        #expect(SyncKeyPlan.decide(accountKey: "a", legacyKey: nil, remote: "a") == .useAccountKey)
+        #expect(SyncKeyPlan.decide(accountKey: "a", legacyKey: "a", remote: "a") == .useAccountKey)
+        #expect(SyncKeyPlan.decide(accountKey: "a", legacyKey: nil, remote: nil) == .claimAccountKey)
+        #expect(SyncKeyPlan.decide(accountKey: "a", legacyKey: nil, remote: "b") == .mismatch)
+    }
+
+    @Test func legacyKeyMovesOverOnlyWhenItMatchesICloud() {
+        #expect(SyncKeyPlan.decide(accountKey: nil, legacyKey: "a", remote: "a") == .adoptLegacyKey)
+        #expect(SyncKeyPlan.decide(accountKey: nil, legacyKey: "a", remote: "b") == .waitForKey)
+    }
+
+    @Test func newAppleAccountNeverReusesAnotherAccountsKey() {
+        // Switched to an account with no Pluck data: the old key isn't reused.
+        #expect(SyncKeyPlan.decide(accountKey: nil, legacyKey: "old", remote: nil) == .createKey)
+        #expect(SyncKeyPlan.decide(accountKey: nil, legacyKey: nil, remote: nil) == .createKey)
+    }
+
+    @Test func waitsForAKeyMadeElsewhere() {
+        #expect(SyncKeyPlan.decide(accountKey: nil, legacyKey: nil, remote: "a") == .waitForKey)
+    }
+}
