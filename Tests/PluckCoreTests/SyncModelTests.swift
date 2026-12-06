@@ -95,4 +95,18 @@ import Testing
         let again = h.removeReceived { crypto.recordName(for: $0) == name }
         #expect(!again)
     }
+
+    @Test func fileCopiesStayOnTheMac() {
+        var ledger = SyncLedger()
+        var h = ClipboardHistory()
+        h.add("text", date: t0)
+        h.addFiles(["/Users/me/report.pdf"], bookmarks: [Data([1, 2])], date: t0.addingTimeInterval(1))
+        let c = ledger.changes(in: h.entries, crypto: crypto)
+        #expect(c.save == [crypto.recordName(for: h.entries[1])])
+        #expect(crypto.recordName(for: h.entries[0]) != crypto.recordName(for: ClipEntry(text: "report.pdf", date: t0)))
+        let received = ClipEntry(text: "report.pdf", date: t0, files: ["/Users/other/report.pdf"])
+        let applied = h.applyReceived(received)
+        #expect(!applied)
+        #expect(h.entries.count == 2)
+    }
 }

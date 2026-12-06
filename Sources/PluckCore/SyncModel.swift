@@ -25,11 +25,17 @@ public struct SyncPayload: Codable, Equatable, Sendable {
 
 extension ClipEntry {
     /// What makes two copies the same copy, matching how the history
-    /// de-duplicates: the same text, or the same image.
+    /// de-duplicates: the same text, the same image, or the same files.
     public var syncContentKey: String {
         if let image { return "image:" + image.hash }
+        if let files, !files.isEmpty { return "files:" + files.joined(separator: "\n") }
         return "text:" + text
     }
+
+    /// Whether this copy goes to other devices. Copied files don't: their paths
+    /// only mean something on the Mac they came from, and their folder-access
+    /// bookmarks must never leave it.
+    public var syncs: Bool { !isFiles }
 
     /// The parts other devices need to hear about when they change.
     var syncFingerprint: String { "\(date.timeIntervalSinceReferenceDate)|\(pinned)" }
@@ -108,7 +114,7 @@ public struct SyncLedger: Codable, Equatable, Sendable {
         -> (save: [String], delete: [String]) {
         var current: [String: Mark] = [:]
         var save: [String] = []
-        for entry in entries {
+        for entry in entries where entry.syncs {
             let name = crypto.recordName(for: entry)
             let fp = entry.syncFingerprint
             if let old = marks[name], old.fingerprint == fp {
@@ -146,6 +152,7 @@ extension ClipboardHistory {
     /// order and trimmed to the limit. Returns true if anything changed.
     @discardableResult
     public mutating func applyReceived(_ received: ClipEntry) -> Bool {
+        guard received.syncs else { return false }
         var list = entries
         let key = received.syncContentKey
         if let i = list.firstIndex(where: { $0.syncContentKey == key }) {
