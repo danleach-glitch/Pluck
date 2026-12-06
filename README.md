@@ -9,9 +9,11 @@
   Recent copies wait in the menu bar.
 </p>
 
+<!-- Demo GIF goes here once recorded:
 <p align="center">
   <img src="docs/demo.gif" width="720" alt="Selecting text in an app, then picking it from Pluck's history panel">
 </p>
+-->
 
 Pluck is a small, open-source menu bar app for macOS. It copies any text you select, with no ⌘C needed, and keeps a searchable history of what you've copied. It never connects to the internet, and your history is encrypted on disk.
 
@@ -63,13 +65,13 @@ To report a security problem, see [SECURITY.md](SECURITY.md).
 **Requirements:** macOS 15 or later.
 
 ### Download
-Download the latest `Pluck.zip` from [Releases](../../releases), unzip it, and move **Pluck** to your Applications folder.
+Signed, notarized downloads and a Homebrew cask are coming with the first release. Until then, build from source.
 
 ### Build from source
 You need Xcode 16 or later (Swift 6).
 
 ```sh
-git clone <this repository>
+git clone https://github.com/danleach-glitch/Pluck.git
 cd Pluck
 ./build-app.sh        # builds dist/Pluck.app
 swift test            # runs the test suite
