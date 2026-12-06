@@ -14,10 +14,20 @@ extension Color {
 struct SettingsView: View {
     let clearHistory: () -> Void
 
+    enum Tab: Hashable { case general, excluded }
+
+    @AppStorage(Pref.enabled) private var enabled = true
     @AppStorage(Pref.autoCopy) private var autoCopy = true
     @AppStorage(Pref.fallback) private var fallback = true
     @AppStorage(Pref.historyLimit) private var historyLimit = 25
+    @State private var tab: Tab
+
+    init(clearHistory: @escaping () -> Void, tab: Tab = .general) {
+        self.clearHistory = clearHistory
+        _tab = State(initialValue: tab)
+    }
     @State private var excluded: [String] = UserDefaults.standard.stringArray(forKey: Pref.excludedApps) ?? []
+    @State private var search = ""
     @State private var openAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
     @State private var accessibilityAllowed = AXIsProcessTrusted()
@@ -27,9 +37,84 @@ struct SettingsView: View {
     private let tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 22) {
+        VStack(alignment: .leading, spacing: 18) {
             header
+            Picker("", selection: $tab) {
+                Text("General").tag(Tab.general)
+                Text(visibleExcluded.isEmpty ? "Excluded Apps" : "Excluded Apps (\(visibleExcluded.count))").tag(Tab.excluded)
+            }
+            .labelsHidden()
+            .pickerStyle(.segmented)
+            .frame(maxWidth: .infinity)
 
+            switch tab {
+            case .general: generalTab
+            case .excluded: excludedTab
+            }
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 40)   // clears the window's close button
+        .padding(.bottom, 24)
+        .frame(width: 500, height: 590, alignment: .top)
+        .onAppear(perform: refresh)
+        .onReceive(tick) { _ in refresh() }
+        .confirmationDialog("Clear all saved copies?", isPresented: $confirmClear) {
+            Button("Clear History", role: .destructive) { clearHistory(); refresh() }
+        } message: {
+            Text("This can't be undone. What's on the clipboard now stays there.")
+        }
+    }
+
+    // MARK: Header
+
+    private var header: some View {
+        HStack(spacing: 14) {
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable().frame(width: 56, height: 56)
+                .saturation(enabled ? 1 : 0)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Pluck").font(.system(size: 22, weight: .bold))
+                statusPill
+            }
+            Spacer()
+            Toggle("", isOn: $enabled)
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .controlSize(.large)
+                .help(enabled ? "Turn Pluck off everywhere" : "Turn Pluck on")
+        }
+    }
+
+    @ViewBuilder private var statusPill: some View {
+        if !enabled {
+            pill("Off", color: .secondary, systemImage: "power")
+        } else if !accessibilityAllowed {
+            Button {
+                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+            } label: {
+                pill("Needs Accessibility access", color: .orange, systemImage: "exclamationmark.triangle.fill")
+            }
+            .buttonStyle(.plain)
+            .help("Pluck needs Accessibility access to read selected text. Click to open System Settings.")
+        } else if autoCopy {
+            pill("Active", color: .green, systemImage: "circle.fill")
+        } else {
+            pill("Recording ⌘C copies only", color: .blue, systemImage: "circle.fill")
+        }
+    }
+
+    private func pill(_ text: String, color: Color, systemImage: String) -> some View {
+        Label(text, systemImage: systemImage)
+            .font(.caption.weight(.medium))
+            .labelStyle(PillLabelStyle(color: color))
+            .padding(.horizontal, 8).padding(.vertical, 3)
+            .background(Capsule().fill(color.opacity(0.14)))
+    }
+
+    // MARK: General tab
+
+    private var generalTab: some View {
+        VStack(alignment: .leading, spacing: 18) {
             group("Copying") {
                 SettingRow(symbol: "text.cursor", tint: .pluckYellow, glyph: .pluckInk,
                            title: "Copy when you select text",
@@ -43,26 +128,6 @@ struct SettingsView: View {
                 }
                 .disabled(!autoCopy)
                 .opacity(autoCopy ? 1 : 0.5)
-            }
-
-            group("Never copy in") {
-                if visibleExcluded.isEmpty {
-                    Text("No apps excluded.")
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 14).padding(.vertical, 12)
-                }
-                ForEach(visibleExcluded, id: \.self) { id in
-                    ExcludedAppRow(bundleID: id) { setExcluded(excluded.filter { $0 != id }) }
-                }
-                Button(action: addExcludedApp) {
-                    Label("Add App…", systemImage: "plus")
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(Color.accentColor)
-                .padding(.horizontal, 14).padding(.vertical, 11)
             }
 
             group("History") {
@@ -87,19 +152,69 @@ struct SettingsView: View {
                 }
             }
         }
-        .padding(.horizontal, 24)
-        .padding(.top, 40)   // clears the window's close button
-        .padding(.bottom, 24)
-        .frame(width: 500)
-        .fixedSize(horizontal: false, vertical: true)
-        .onAppear(perform: refresh)
-        .onReceive(tick) { _ in refresh() }
-        .confirmationDialog("Clear all saved copies?", isPresented: $confirmClear) {
-            Button("Clear History", role: .destructive) { clearHistory(); refresh() }
-        } message: {
-            Text("This can't be undone. What's on the clipboard now stays there.")
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.55)
+    }
+
+    // MARK: Excluded apps tab
+
+    private var excludedTab: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Pluck never copies selected text in these apps.")
+                .foregroundStyle(.secondary)
+                .padding(.leading, 4)
+
+            HStack(spacing: 8) {
+                TextField("Search", text: $search)
+                    .textFieldStyle(.roundedBorder)
+                addMenu
+            }
+
+            ScrollView {
+                VStack(spacing: 0) {
+                    let rows = filteredExcluded
+                    if rows.isEmpty {
+                        Text(search.isEmpty ? "No apps excluded. Use Add to pick some." : "No excluded apps match “\(search)”.")
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, minHeight: 120)
+                    }
+                    ForEach(Array(rows.enumerated()), id: \.element.id) { index, app in
+                        ExcludedAppRow(bundleID: app.id) { setExcluded(excluded.filter { $0 != app.id }) }
+                        if index < rows.count - 1 { Divider().padding(.leading, 52) }
+                    }
+                }
+            }
+            .frame(maxHeight: .infinity)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Color.primary.opacity(0.045)))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.07)))
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
     }
+
+    private var addMenu: some View {
+        Menu {
+            let running = runningAppsToOffer
+            if !running.isEmpty {
+                Section("Open Apps") {
+                    ForEach(running, id: \.id) { app in
+                        Button { setExcluded(excluded + [app.id]) } label: {
+                            Label { Text(app.name) } icon: { Image(nsImage: app.icon) }
+                        }
+                    }
+                }
+            }
+            Button("Choose from Applications…", action: chooseApps)
+        } label: {
+            Label("Add", systemImage: "plus")
+        }
+        .fixedSize()
+    }
+
+    // MARK: Data
+
+    private struct AppInfo { let id: String; let name: String; let icon: NSImage }
 
     /// Excluded apps to list. Hides the built-in defaults for apps that aren't
     /// installed (they stay excluded, so installing one later is covered).
@@ -110,44 +225,24 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: Header
-
-    private var header: some View {
-        HStack(spacing: 14) {
-            Image(nsImage: NSApp.applicationIconImage)
-                .resizable().frame(width: 56, height: 56)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Pluck").font(.system(size: 22, weight: .bold))
-                Text("Select text anywhere and it's copied.")
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            statusPill
-        }
+    private var filteredExcluded: [AppInfo] {
+        visibleExcluded
+            .map { id in AppInfo(id: id, name: ExcludedAppRow.displayName(for: id), icon: NSImage()) }
+            .filter { search.isEmpty || $0.name.localizedCaseInsensitiveContains(search) || $0.id.localizedCaseInsensitiveContains(search) }
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
-    @ViewBuilder private var statusPill: some View {
-        if !accessibilityAllowed {
-            Button {
-                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
-            } label: {
-                pill("Needs access", color: .orange, systemImage: "exclamationmark.triangle.fill")
+    private var runningAppsToOffer: [AppInfo] {
+        NSWorkspace.shared.runningApplications
+            .filter { $0.activationPolicy == .regular }
+            .compactMap { app -> AppInfo? in
+                guard let id = app.bundleIdentifier, id != Bundle.main.bundleIdentifier,
+                      !excluded.contains(id) else { return nil }
+                let icon = app.icon ?? NSImage()
+                icon.size = NSSize(width: 16, height: 16)
+                return AppInfo(id: id, name: app.localizedName ?? id, icon: icon)
             }
-            .buttonStyle(.plain)
-            .help("Pluck needs Accessibility access to read selected text. Click to open System Settings.")
-        } else if autoCopy {
-            pill("Active", color: .green, systemImage: "circle.fill")
-        } else {
-            pill("Paused", color: .secondary, systemImage: "pause.circle.fill")
-        }
-    }
-
-    private func pill(_ text: String, color: Color, systemImage: String) -> some View {
-        Label(text, systemImage: systemImage)
-            .font(.callout.weight(.medium))
-            .labelStyle(PillLabelStyle(color: color))
-            .padding(.horizontal, 10).padding(.vertical, 5)
-            .background(Capsule().fill(color.opacity(0.14)))
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
     // MARK: Layout
@@ -181,7 +276,7 @@ struct SettingsView: View {
         refresh()
     }
 
-    private func addExcludedApp() {
+    private func chooseApps() {
         let panel = NSOpenPanel()
         panel.title = "Choose apps Pluck should never copy from"
         panel.prompt = "Exclude"
@@ -247,6 +342,13 @@ struct ExcludedAppRow: View {
 
     private var appURL: URL? { NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) }
 
+    /// The app's name as Finder shows it, or the bundle ID if it isn't installed.
+    static func displayName(for bundleID: String) -> String {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return bundleID }
+        let name = FileManager.default.displayName(atPath: url.path)
+        return name.hasSuffix(".app") ? String(name.dropLast(4)) : name
+    }
+
     var body: some View {
         HStack(spacing: 12) {
             Group {
@@ -258,7 +360,7 @@ struct ExcludedAppRow: View {
             }
             .frame(width: 26, height: 26)
             VStack(alignment: .leading, spacing: 1) {
-                Text(appURL.map { FileManager.default.displayName(atPath: $0.path).replacingOccurrences(of: ".app", with: "") } ?? bundleID)
+                Text(Self.displayName(for: bundleID))
                 if appURL == nil {
                     Text("Not installed").font(.caption).foregroundStyle(.secondary)
                 }
