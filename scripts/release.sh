@@ -32,7 +32,7 @@ gh release view "$TAG" >/dev/null 2>&1 && { echo "Release $TAG already exists. B
 swift test
 ./build-app.sh
 codesign --verify --strict --deep dist/Pluck.app
-codesign -dv dist/Pluck.app 2>&1 | grep -q "Authority=Developer ID Application" \
+[[ "$(codesign -dvv dist/Pluck.app 2>&1)" == *"Authority=Developer ID Application"* ]] \
   || { echo "Not signed with a Developer ID certificate; can't notarize." >&2; exit 1; }
 
 echo "Notarizing…"
