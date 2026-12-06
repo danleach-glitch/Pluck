@@ -18,13 +18,24 @@ final class PluckStore: ObservableObject {
     var afterPasteboardWrite: () -> Void = {}
 
     private let defaults = UserDefaults.standard
+    private let storage: HistoryStorage?
     private var observers: [NSObjectProtocol] = []
     private var timer: Timer?
+    private var ticks = 0
 
     init() {
+        do {
+            storage = try HistoryStorage()
+        } catch {
+            NSLog("Pluck: can't read the history key from the Keychain (\(error)); history won't be saved")
+            storage = nil
+        }
         let limit = defaults.integer(forKey: Pref.historyLimit)
-        if let data = defaults.data(forKey: Pref.entries),
-           let entries = try? JSONDecoder().decode([ClipEntry].self, from: data) {
+        if let saved = storage?.load() {
+            history = ClipboardHistory(entries: saved, limit: limit)
+        } else if let data = defaults.data(forKey: Pref.entries),
+                  let entries = try? JSONDecoder().decode([ClipEntry].self, from: data) {
+            // Earlier builds saved history unencrypted in preferences.
             history = ClipboardHistory(entries: entries, limit: limit)
         } else {
             history = ClipboardHistory(legacyItems: defaults.stringArray(forKey: Pref.legacyHistory) ?? [], limit: limit)
@@ -32,8 +43,8 @@ final class PluckStore: ObservableObject {
         enabled = defaults.bool(forKey: Pref.enabled)
         exclusions = AppExclusions(bundleIDs: defaults.stringArray(forKey: Pref.excludedApps) ?? [])
         targetApp = Self.externalFrontmostApp()
+        deleteExpired()
         save()
-        defaults.removeObject(forKey: Pref.legacyHistory)
 
         observers.append(NotificationCenter.default.addObserver(
             forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
@@ -51,6 +62,8 @@ final class PluckStore: ObservableObject {
                 guard let self else { return }
                 let allowed = AXIsProcessTrusted()
                 if allowed != self.accessibilityAllowed { self.accessibilityAllowed = allowed }
+                self.ticks += 1
+                if self.ticks % 60 == 0 { self.deleteExpired() }
             }
         }
     }
@@ -90,9 +103,27 @@ final class PluckStore: ObservableObject {
         save()
     }
 
+    /// Writes history encrypted. Once that works, any unencrypted copy left in
+    /// preferences by an earlier build is removed.
     private func save() {
-        if let data = try? JSONEncoder().encode(history.entries) {
-            defaults.set(data, forKey: Pref.entries)
+        guard let storage else { return }
+        do {
+            try storage.save(history.entries)
+            if defaults.object(forKey: Pref.entries) != nil || defaults.object(forKey: Pref.legacyHistory) != nil {
+                defaults.removeObject(forKey: Pref.entries)
+                defaults.removeObject(forKey: Pref.legacyHistory)
+            }
+        } catch {
+            NSLog("Pluck: couldn't save history: \(error)")
+        }
+    }
+
+    /// Auto-delete: drops unpinned copies older than the Settings choice.
+    private func deleteExpired() {
+        let hours = defaults.integer(forKey: Pref.autoDeleteHours)
+        guard hours > 0 else { return }
+        if history.removeUnpinned(olderThan: Date().addingTimeInterval(-Double(hours) * 3600)) {
+            save()
         }
     }
 
@@ -116,6 +147,7 @@ final class PluckStore: ObservableObject {
             history = ClipboardHistory(entries: history.entries, limit: limit)
             save()
         }
+        deleteExpired()
     }
 
     private static func externalFrontmostApp() -> NSRunningApplication? {

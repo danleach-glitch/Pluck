@@ -20,7 +20,7 @@ struct SettingsView: View {
     @ObservedObject var store: PluckStore
     let close: () -> Void
 
-    static let size = NSSize(width: 500, height: 600)
+    static let size = NSSize(width: 500, height: 630)
 
     enum Tab: Hashable { case general, excluded }
 
@@ -28,6 +28,7 @@ struct SettingsView: View {
     @AppStorage(Pref.autoCopy) private var autoCopy = true
     @AppStorage(Pref.fallback) private var fallback = true
     @AppStorage(Pref.historyLimit) private var historyLimit = 25
+    @AppStorage(Pref.autoDeleteHours) private var autoDeleteHours = 0
     @State private var tab: Tab
 
     init(store: PluckStore, close: @escaping () -> Void = {}, tab: Tab = .general) {
@@ -202,8 +203,15 @@ struct SettingsView: View {
                     }
                     .labelsHidden().pickerStyle(.segmented).frame(width: 180)
                 }
+                SettingRow(symbol: "timer", tint: .orange, title: "Delete copies",
+                           caption: "Pinned copies are kept.") {
+                    Picker("", selection: $autoDeleteHours) {
+                        ForEach(Pref.autoDeleteChoices, id: \.hours) { Text($0.label).tag($0.hours) }
+                    }
+                    .labelsHidden().fixedSize()
+                }
                 SettingRow(symbol: "trash", tint: .red, title: "Clear history",
-                           caption: savedCount == 1 ? "1 copy saved" : "\(savedCount) copies saved") {
+                           caption: (savedCount == 1 ? "1 copy" : "\(savedCount) copies") + " saved, encrypted on this Mac") {
                     Button("Clear…") { confirmClear = true }
                         .disabled(savedCount == 0)
                 }
