@@ -57,8 +57,11 @@ final class PluckStore: ObservableObject {
 
     // MARK: History
 
+    /// Saves a new clipboard text, unless it came from an excluded app.
     func record(_ text: String) {
-        guard history.add(text, app: targetApp?.bundleIdentifier) else { return }
+        let source = Self.externalFrontmostApp()?.bundleIdentifier ?? targetApp?.bundleIdentifier
+        guard !exclusions.isExcluded(source) else { return }
+        guard history.add(text, app: source) else { return }
         save()
     }
 
