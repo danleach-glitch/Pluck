@@ -1,39 +1,87 @@
+import Foundation
 import Testing
 @testable import PluckCore
 
 @Suite struct ClipboardHistoryTests {
+    private let t0 = Date(timeIntervalSince1970: 1_000_000)
+
     @Test func newestFirst() {
         var h = ClipboardHistory()
         h.add("a"); h.add("b")
-        #expect(h.items == ["b", "a"])
+        #expect(h.entries.map(\.text) == ["b", "a"])
+    }
+
+    @Test func recordsAppAndDate() {
+        var h = ClipboardHistory()
+        h.add("a", app: "com.apple.Safari", date: t0)
+        #expect(h.entries.first?.appBundleID == "com.apple.Safari")
+        #expect(h.entries.first?.date == t0)
     }
 
     @Test func ignoresBlank() {
         var h = ClipboardHistory()
         #expect(h.add("   \n") == false)
-        #expect(h.items.isEmpty)
+        #expect(h.entries.isEmpty)
     }
 
-    @Test func duplicateMovesToTop() {
+    @Test func duplicateMovesToTopWithNewDateAndApp() {
         var h = ClipboardHistory()
-        h.add("a"); h.add("b"); h.add("a")
-        #expect(h.items == ["a", "b"])
+        h.add("a", app: "x", date: t0); h.add("b")
+        h.add("a", app: "y", date: t0.addingTimeInterval(60))
+        #expect(h.entries.map(\.text) == ["a", "b"])
+        #expect(h.entries[0].appBundleID == "y")
+        #expect(h.entries[0].date == t0.addingTimeInterval(60))
         #expect(h.add("a") == false)
     }
 
-    @Test func respectsLimit() {
-        var h = ClipboardHistory(limit: 3)
-        for s in ["1", "2", "3", "4"] { h.add(s) }
-        #expect(h.items == ["4", "3", "2"])
+    @Test func duplicateKeepsPin() {
+        var h = ClipboardHistory()
+        h.add("a"); h.add("b")
+        h.togglePin(id: h.entries[1].id) // pin "a"
+        h.add("a")
+        #expect(h.entries[0].text == "a")
+        #expect(h.entries[0].pinned)
     }
 
-    @Test func removeAndClear() {
-        var h = ClipboardHistory(items: ["a", "b", "c"])
-        h.remove(at: 1)
-        h.remove(at: 9)
-        #expect(h.items == ["a", "c"])
-        h.clear()
-        #expect(h.items.isEmpty)
+    @Test func limitAppliesOnlyToUnpinned() {
+        var h = ClipboardHistory(limit: 2)
+        h.add("1")
+        h.togglePin(id: h.entries[0].id)
+        for s in ["2", "3", "4"] { h.add(s) }
+        #expect(h.recent.map(\.text) == ["4", "3"])
+        #expect(h.pinned.map(\.text) == ["1"])
+    }
+
+    @Test func removeAndClearKeepsPinned() {
+        var h = ClipboardHistory()
+        for s in ["a", "b", "c"] { h.add(s) }      // c b a
+        h.remove(id: h.entries[1].id)               // drop b
+        #expect(h.entries.map(\.text) == ["c", "a"])
+        h.togglePin(id: h.entries[1].id)            // pin a
+        h.clearUnpinned()
+        #expect(h.entries.map(\.text) == ["a"])
+    }
+
+    @Test func searchIsCaseInsensitive() {
+        var h = ClipboardHistory()
+        for s in ["Hello World", "goodbye", "WORLDWIDE"] { h.add(s) }
+        #expect(h.search("world").map(\.text) == ["WORLDWIDE", "Hello World"])
+        #expect(h.search("  ").count == 3)
+    }
+
+    @Test func migratesLegacyStrings() {
+        let h = ClipboardHistory(legacyItems: ["new", "old", ""], limit: 25, now: t0)
+        #expect(h.entries.map(\.text) == ["new", "old"])
+        #expect(h.entries.allSatisfy { $0.date == t0 && $0.appBundleID == nil && !$0.pinned })
+    }
+
+    @Test func roundTripsThroughJSON() throws {
+        var h = ClipboardHistory()
+        h.add("a", app: "x", date: t0)
+        h.togglePin(id: h.entries[0].id)
+        let data = try JSONEncoder().encode(h.entries)
+        let back = ClipboardHistory(entries: try JSONDecoder().decode([ClipEntry].self, from: data))
+        #expect(back.entries == h.entries)
     }
 
     @Test func menuTitleCollapsesAndTruncates() {

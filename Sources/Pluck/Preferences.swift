@@ -4,7 +4,10 @@ import PluckCore
 /// UserDefaults keys and their defaults, shared by the app delegate and the Settings window.
 enum Pref {
     static let enabled = "enabled"
-    static let history = "history"
+    /// Saved copies as JSON ([ClipEntry]).
+    static let entries = "entries"
+    /// Plain-text history from earlier builds; migrated to `entries` on launch.
+    static let legacyHistory = "history"
     static let autoCopy = "autoCopyEnabled"
     static let fallback = "copyFallbackEnabled"
     static let historyLimit = "historyLimit"

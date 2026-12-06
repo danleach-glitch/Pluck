@@ -21,16 +21,4 @@ enum MenuBarIcon {
         image.accessibilityDescription = "Pluck"
         return image
     }
-
-    /// Marks the item that's on the clipboard now: a highlighter-yellow dot
-    /// in the menu's state column, in place of the default check mark.
-    static let currentDot: NSImage = {
-        let image = NSImage(size: NSSize(width: 12, height: 12), flipped: false) { _ in
-            NSColor(srgbRed: 1, green: 0.85, blue: 0.29, alpha: 1).setFill()
-            NSBezierPath(ovalIn: NSRect(x: 2, y: 2, width: 8, height: 8)).fill()
-            return true
-        }
-        image.accessibilityDescription = "On clipboard"
-        return image
-    }()
 }

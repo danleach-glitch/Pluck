@@ -17,7 +17,7 @@ extension Color {
 }
 
 struct SettingsView: View {
-    let clearHistory: () -> Void
+    @ObservedObject var store: PluckStore
     let close: () -> Void
 
     static let size = NSSize(width: 500, height: 600)
@@ -30,8 +30,8 @@ struct SettingsView: View {
     @AppStorage(Pref.historyLimit) private var historyLimit = 25
     @State private var tab: Tab
 
-    init(clearHistory: @escaping () -> Void, close: @escaping () -> Void = {}, tab: Tab = .general) {
-        self.clearHistory = clearHistory
+    init(store: PluckStore, close: @escaping () -> Void = {}, tab: Tab = .general) {
+        self.store = store
         self.close = close
         _tab = State(initialValue: tab)
     }
@@ -64,9 +64,9 @@ struct SettingsView: View {
         .onAppear(perform: refresh)
         .onReceive(tick) { _ in refresh() }
         .confirmationDialog("Clear all saved copies?", isPresented: $confirmClear) {
-            Button("Clear History", role: .destructive) { clearHistory(); refresh() }
+            Button("Clear History", role: .destructive) { store.clearUnpinned(); refresh() }
         } message: {
-            Text("This can't be undone. What's on the clipboard now stays there.")
+            Text("Pinned copies are kept. This can't be undone.")
         }
     }
 
@@ -341,7 +341,7 @@ struct SettingsView: View {
 
     private func refresh() {
         accessibilityAllowed = AXIsProcessTrusted()
-        savedCount = UserDefaults.standard.stringArray(forKey: Pref.history)?.count ?? 0
+        savedCount = store.history.recent.count
         excluded = UserDefaults.standard.stringArray(forKey: Pref.excludedApps) ?? []
     }
 

@@ -1,0 +1,340 @@
+import SwiftUI
+import PluckCore
+
+/// The menu bar panel: search, pinned and recent copies, and quick controls.
+struct HistoryView: View {
+    @ObservedObject var model: HistoryPanelModel
+    @ObservedObject private var store: PluckStore
+    @FocusState private var searchFocused: Bool
+
+    init(model: HistoryPanelModel) {
+        self.model = model
+        _store = ObservedObject(wrappedValue: model.store)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            topBar
+            banner
+            list
+            Divider().opacity(0.6)
+            footer
+        }
+        .frame(width: HistoryPanelController.size.width, height: HistoryPanelController.size.height)
+        .background(Color(nsColor: .windowBackgroundColor))
+        .onChange(of: model.openCount) { _, _ in searchFocused = true }
+        .onAppear { searchFocused = true }
+    }
+
+    // MARK: Top
+
+    private var topBar: some View {
+        HStack(spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(.secondary)
+                TextField("Search copies", text: $model.query)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 14))
+                    .focused($searchFocused)
+                if !model.query.isEmpty {
+                    Button { model.query = "" } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 12)
+            .frame(height: 38)
+            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.06)))
+
+            Toggle("", isOn: Binding(get: { store.enabled }, set: { store.setEnabled($0) }))
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .tint(Color.pluckYellow)
+                .help(store.enabled ? "Turn Pluck off everywhere" : "Turn Pluck on")
+        }
+        .padding(12)
+    }
+
+    @ViewBuilder private var banner: some View {
+        if !store.enabled {
+            bannerRow(icon: "power", color: .secondary, text: "Pluck is off. Nothing is copied or saved.",
+                      action: "Turn On") { store.setEnabled(true) }
+        } else if !store.accessibilityAllowed {
+            bannerRow(icon: "exclamationmark.triangle.fill", color: .orange,
+                      text: "Copy on select needs Accessibility access.", action: "Allow…") {
+                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+            }
+        }
+    }
+
+    private func bannerRow(icon: String, color: Color, text: String, action: String, perform: @escaping () -> Void) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: icon).foregroundStyle(color)
+            Text(text).font(.system(size: 12)).foregroundStyle(.secondary)
+            Spacer(minLength: 8)
+            Button(action, action: perform)
+                .buttonStyle(.plain)
+                .font(.system(size: 12, weight: .semibold))
+                .padding(.horizontal, 10).padding(.vertical, 4)
+                .background(Capsule().fill(Color.pluckYellow))
+                .foregroundStyle(Color.pluckInk)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 8)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(color.opacity(0.1)))
+        .padding(.horizontal, 12)
+        .padding(.bottom, 8)
+    }
+
+    // MARK: List
+
+    private var list: some View {
+        let pinned = model.pinned
+        let recent = model.recent
+        let order = pinned + recent
+        return ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 2) {
+                    if order.isEmpty {
+                        emptyState
+                    }
+                    if !pinned.isEmpty {
+                        sectionLabel("Pinned")
+                        ForEach(pinned) { row($0, number: order.firstIndex(of: $0)) }
+                    }
+                    if !recent.isEmpty {
+                        if !pinned.isEmpty { sectionLabel("Recent") }
+                        ForEach(recent) { row($0, number: order.firstIndex(of: $0)) }
+                    }
+                }
+                .padding(.horizontal, 8)
+                .padding(.bottom, 8)
+            }
+            .onChange(of: model.selectedID) { _, id in
+                guard let id else { return }
+                withAnimation(.easeOut(duration: 0.1)) { proxy.scrollTo(id) }
+            }
+            .onChange(of: model.openCount) { _, _ in
+                if let first = order.first { proxy.scrollTo(first.id, anchor: .top) }
+            }
+        }
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: 8) {
+            Image(systemName: model.query.isEmpty ? "text.cursor" : "magnifyingglass")
+                .font(.system(size: 26, weight: .light))
+                .foregroundStyle(.tertiary)
+            Text(model.query.isEmpty ? "Nothing copied yet" : "No copies match “\(model.query)”")
+                .font(.system(size: 13, weight: .medium))
+            if model.query.isEmpty {
+                Text("Select some text in any app and it shows up here.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 90)
+    }
+
+    private func sectionLabel(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 10)
+            .padding(.top, 8)
+            .padding(.bottom, 2)
+    }
+
+    private func row(_ entry: ClipEntry, number: Int?) -> some View {
+        ClipRow(entry: entry,
+                number: number.map { $0 + 1 },
+                selected: model.selectedID == entry.id,
+                onChoose: { model.onChoose(entry) },
+                onPin: { store.togglePin(entry) },
+                onRemove: { model.remove(entry) })
+            .id(entry.id)
+    }
+
+    // MARK: Footer
+
+    private var footer: some View {
+        HStack(spacing: 6) {
+            if let app = store.targetApp, let id = app.bundleIdentifier {
+                let excluded = store.exclusions.isExcluded(id)
+                Button { store.toggleExclusion(id) } label: {
+                    HStack(spacing: 6) {
+                        if let icon = app.icon {
+                            Image(nsImage: icon).resizable().frame(width: 16, height: 16)
+                        }
+                        Text(excluded ? "Off in \(app.localizedName ?? id)" : "Disable in \(app.localizedName ?? id)")
+                            .lineLimit(1)
+                    }
+                    .font(.system(size: 12, weight: .medium))
+                    .padding(.horizontal, 10).padding(.vertical, 6)
+                    .background(Capsule().fill(excluded ? Color.orange.opacity(0.18) : Color.primary.opacity(0.06)))
+                    .foregroundStyle(excluded ? Color.orange : Color.primary)
+                }
+                .buttonStyle(.plain)
+                .disabled(!store.enabled)
+                .help(excluded ? "Pluck is disabled in this app. Click to turn it back on."
+                               : "Never copy on select in this app")
+            }
+            Spacer()
+            footerIcon("info.circle", help: "About Pluck", action: model.onOpenAbout)
+            footerIcon("gearshape", help: "Settings (⌘,)", action: model.onOpenSettings)
+            footerIcon("power", help: "Quit Pluck") { NSApp.terminate(nil) }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+    }
+
+    private func footerIcon(_ symbol: String, help: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(.secondary)
+                .frame(width: 30, height: 28)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(HoverButtonStyle())
+        .help(help)
+    }
+}
+
+// MARK: - Row
+
+struct ClipRow: View {
+    let entry: ClipEntry
+    let number: Int?
+    let selected: Bool
+    let onChoose: () -> Void
+    let onPin: () -> Void
+    let onRemove: () -> Void
+
+    @State private var hovering = false
+
+    private var appURL: URL? {
+        entry.appBundleID.flatMap { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) }
+    }
+
+    private var meta: String {
+        var parts: [String] = []
+        if let url = appURL {
+            let name = FileManager.default.displayName(atPath: url.path)
+            parts.append(name.hasSuffix(".app") ? String(name.dropLast(4)) : name)
+        }
+        parts.append(Self.relative.localizedString(for: entry.date, relativeTo: Date()))
+        if entry.text.count > 140 {
+            parts.append("\(entry.text.count.formatted()) characters")
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private static let relative: RelativeDateTimeFormatter = {
+        let f = RelativeDateTimeFormatter()
+        f.unitsStyle = .short
+        return f
+    }()
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            appIcon
+            VStack(alignment: .leading, spacing: 3) {
+                Text(selected ? String(entry.text.prefix(600)) : ClipboardHistory.menuTitle(for: entry.text, maxLength: 160))
+                    .font(.system(size: 13))
+                    .lineLimit(selected ? 6 : 2)
+                    .foregroundStyle(.primary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(meta)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            trailing
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .fill(selected ? Color.pluckYellow.opacity(0.22) : Color.clear)
+        )
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onChoose)
+        .onHover { hovering = $0 }
+        .help(ClipboardHistory.tooltip(for: entry.text))
+    }
+
+    private var appIcon: some View {
+        Group {
+            if let url = appURL {
+                Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable()
+            } else {
+                Image(systemName: "doc.on.clipboard")
+                    .resizable().scaledToFit()
+                    .padding(3)
+                    .foregroundStyle(.tertiary)
+            }
+        }
+        .frame(width: 22, height: 22)
+        .padding(.top, 1)
+    }
+
+    @ViewBuilder private var trailing: some View {
+        HStack(spacing: 2) {
+            if hovering || selected {
+                rowButton(entry.pinned ? "pin.slash" : "pin", help: entry.pinned ? "Unpin" : "Pin", action: onPin)
+                rowButton("trash", help: "Delete", tint: .red, action: onRemove)
+            } else if entry.pinned {
+                Image(systemName: "pin.fill")
+                    .font(.system(size: 10))
+                    .foregroundStyle(Color.orange)
+                    .frame(width: 24, height: 22)
+            }
+            if let number, number <= 9 {
+                Text("⌘\(number)")
+                    .font(.system(size: 11, weight: .medium).monospacedDigit())
+                    .foregroundStyle(.tertiary)
+                    .frame(width: 26, alignment: .trailing)
+            }
+        }
+        .padding(.top, 1)
+    }
+
+    private func rowButton(_ symbol: String, help: String, tint: Color = .secondary, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(tint)
+                .frame(width: 24, height: 22)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(HoverButtonStyle())
+        .help(help)
+    }
+}
+
+/// Plain button that shows a soft background on hover and press.
+struct HoverButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HoverBackground(pressed: configuration.isPressed) { configuration.label }
+    }
+}
+
+private struct HoverBackground<Content: View>: View {
+    let pressed: Bool
+    @ViewBuilder let content: () -> Content
+    @State private var hovering = false
+
+    var body: some View {
+        content()
+            .background(
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(Color.primary.opacity(pressed ? 0.14 : hovering ? 0.08 : 0))
+            )
+            .onHover { hovering = $0 }
+    }
+}

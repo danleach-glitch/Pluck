@@ -1,35 +1,100 @@
 import Foundation
 
-/// Most-recent-first list of copied strings, de-duplicated and capped.
+/// One saved copy.
+public struct ClipEntry: Codable, Equatable, Identifiable, Sendable {
+    public var id: UUID
+    public var text: String
+    public var date: Date
+    /// The app that was frontmost when the text was copied, if known.
+    public var appBundleID: String?
+    public var pinned: Bool
+
+    public init(id: UUID = UUID(), text: String, date: Date, appBundleID: String? = nil, pinned: Bool = false) {
+        self.id = id
+        self.text = text
+        self.date = date
+        self.appBundleID = appBundleID
+        self.pinned = pinned
+    }
+}
+
+/// Saved copies, newest first, de-duplicated. `limit` caps unpinned entries;
+/// pinned entries are kept until unpinned or removed.
 public struct ClipboardHistory: Equatable, Sendable {
-    public private(set) var items: [String]
+    public private(set) var entries: [ClipEntry]
     public let limit: Int
 
-    public init(items: [String] = [], limit: Int = 25) {
+    public init(entries: [ClipEntry] = [], limit: Int = 25) {
         self.limit = max(1, limit)
-        self.items = Array(items.prefix(self.limit))
+        self.entries = entries
+        trim()
     }
 
-    /// Adds `text` to the top. Blank text is ignored; an existing copy moves to the top.
-    /// Returns true if the history changed.
+    /// Converts the plain-text history saved by earlier versions.
+    public init(legacyItems: [String], limit: Int, now: Date = Date()) {
+        let entries = legacyItems
+            .filter { !Self.isBlank($0) }
+            .map { ClipEntry(text: $0, date: now) }
+        self.init(entries: entries, limit: limit)
+    }
+
+    public var pinned: [ClipEntry] { entries.filter(\.pinned) }
+    public var recent: [ClipEntry] { entries.filter { !$0.pinned } }
+
+    /// Adds `text` at the top. Blank text is ignored; an existing copy moves to
+    /// the top (keeping its pin). Returns true if the history changed.
     @discardableResult
-    public mutating func add(_ text: String) -> Bool {
-        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
-        if items.first == text { return false }
-        items.removeAll { $0 == text }
-        items.insert(text, at: 0)
-        if items.count > limit { items.removeLast(items.count - limit) }
+    public mutating func add(_ text: String, app: String? = nil, date: Date = Date()) -> Bool {
+        guard !Self.isBlank(text) else { return false }
+        if entries.first?.text == text { return false }
+        var entry = ClipEntry(text: text, date: date, appBundleID: app)
+        if let i = entries.firstIndex(where: { $0.text == text }) {
+            entry.id = entries[i].id
+            entry.pinned = entries[i].pinned
+            entry.appBundleID = app ?? entries[i].appBundleID
+            entries.remove(at: i)
+        }
+        entries.insert(entry, at: 0)
+        trim()
         return true
     }
 
-    public mutating func remove(at index: Int) {
-        guard items.indices.contains(index) else { return }
-        items.remove(at: index)
+    public mutating func remove(id: UUID) {
+        entries.removeAll { $0.id == id }
     }
 
-    public mutating func clear() { items.removeAll() }
+    public mutating func togglePin(id: UUID) {
+        guard let i = entries.firstIndex(where: { $0.id == id }) else { return }
+        entries[i].pinned.toggle()
+        trim()
+    }
 
-    /// One-line label for a menu: whitespace collapsed, truncated with an ellipsis.
+    /// Removes everything except pinned entries.
+    public mutating func clearUnpinned() {
+        entries.removeAll { !$0.pinned }
+    }
+
+    /// Entries whose text contains `query`, ignoring case. A blank query matches all.
+    public func search(_ query: String) -> [ClipEntry] {
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else { return entries }
+        return entries.filter { $0.text.localizedCaseInsensitiveContains(q) }
+    }
+
+    private mutating func trim() {
+        var unpinnedSeen = 0
+        entries = entries.filter { entry in
+            if entry.pinned { return true }
+            unpinnedSeen += 1
+            return unpinnedSeen <= limit
+        }
+    }
+
+    private static func isBlank(_ text: String) -> Bool {
+        text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// One-line label: whitespace collapsed, truncated with an ellipsis.
     public static func menuTitle(for text: String, maxLength: Int = 50) -> String {
         let collapsed = text
             .components(separatedBy: .whitespacesAndNewlines)
@@ -39,7 +104,7 @@ public struct ClipboardHistory: Equatable, Sendable {
         return String(collapsed.prefix(maxLength - 1)) + "…"
     }
 
-    /// Hover preview for a menu item. Long text is cut short so the tooltip
+    /// Hover preview. Long text is cut short so the tooltip
     /// stays a few lines tall and doesn't run off the screen.
     public static func tooltip(for text: String, maxLength: Int = 280) -> String {
         guard text.count > maxLength else { return text }
