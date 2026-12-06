@@ -1,0 +1,27 @@
+name: Bug report
+description: Something in Pluck doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: Which app were you selecting text in?
+      placeholder: e.g. Safari, VS Code, Terminal
+  - type: input
+    id: versions
+    attributes:
+      label: Pluck and macOS versions
+      description: Pluck's version is in About Pluck.
+      placeholder: Pluck 1.0 (1), macOS 26.1
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: "Please don't paste anything sensitive from your clipboard history. For security problems, use private reporting in the Security tab instead."

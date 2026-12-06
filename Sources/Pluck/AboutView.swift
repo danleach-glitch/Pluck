@@ -40,7 +40,12 @@ struct AboutView: View {
                 Text("Select text anywhere. It's already copied.")
                     .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(.secondary)
-                Spacer(minLength: 22)
+                HStack(spacing: 8) {
+                    linkButton("GitHub", symbol: "chevron.left.forwardslash.chevron.right", url: ProjectLinks.repo)
+                    linkButton("Send Feedback", symbol: "bubble.left", url: ProjectLinks.feedback)
+                }
+                .padding(.top, 12)
+                Spacer(minLength: 18)
                 HStack {
                     Text(version).textSelection(.enabled)
                     Spacer()
@@ -53,10 +58,28 @@ struct AboutView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color(nsColor: .windowBackgroundColor))
         }
-        .frame(width: 340, height: 380)
+        .frame(width: 340, height: 420)
         // Drag anywhere but the close button to move the card.
         .gesture(WindowDragGesture())
     }
+
+    private func linkButton(_ title: String, symbol: String, url: URL) -> some View {
+        Link(destination: url) {
+            Label(title, systemImage: symbol)
+                .font(.system(size: 12, weight: .semibold))
+                .padding(.horizontal, 12)
+                .frame(height: 28)
+                .background(Capsule().fill(Color.primary.opacity(0.07)))
+                .foregroundStyle(.primary)
+        }
+        .buttonStyle(.plain)
+        .help(url.absoluteString)
+    }
+}
+
+enum ProjectLinks {
+    static let repo = URL(string: "https://github.com/danleach-glitch/Pluck")!
+    static let feedback = URL(string: "https://github.com/danleach-glitch/Pluck/issues/new/choose")!
 }
 
 /// The app's mark drawn flat: ink lines with one white line pulled out.
