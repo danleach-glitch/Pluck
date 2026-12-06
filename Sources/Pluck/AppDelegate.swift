@@ -72,7 +72,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             item.target = self
             item.tag = index
             item.toolTip = ClipboardHistory.tooltip(for: text)
-            if index == 0 { item.state = .on }
+            if index == 0 {
+                item.state = .on
+                item.onStateImage = MenuBarIcon.currentDot
+            }
             menu.addItem(item)
         }
 
