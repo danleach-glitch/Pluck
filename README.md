@@ -13,7 +13,7 @@
   <img src="docs/pluck-demo.gif" width="880" alt="Selecting a phrase copies it; clicking the menu bar icon shows it at the top of Pluck's history, and typing searches older copies">
 </p>
 
-Pluck is a small, open-source menu bar app for macOS. It copies any text you select, with no ⌘C needed, and keeps a searchable history of what you've copied. It never connects to the internet, and your history is encrypted on disk.
+Pluck is a small, open-source menu bar app for macOS. It copies any text you select, with no ⌘C needed, and keeps a searchable history of what you've copied. Nothing you copy ever leaves your Mac, and your history is encrypted on disk.
 
 ## Features
 
@@ -34,6 +34,7 @@ Pluck is a small, open-source menu bar app for macOS. It copies any text you sel
 - Exclude any apps: search your open and installed apps and click to exclude them. Password managers are excluded from the start.
 - Keep 10, 25, 50 or 100 copies, and delete older copies after an hour, a day, 7 days or 30 days.
 - Open at login.
+- Optional update checks, signed and verified with [Sparkle](https://sparkle-project.org).
 
 ## Privacy and security
 
@@ -41,7 +42,7 @@ Pluck sees everything you select, so it's built to keep that to itself.
 
 | | |
 |---|---|
-| **No network** | Pluck makes no network connections. Nothing you copy leaves your Mac. |
+| **Nothing leaves your Mac** | The only network request Pluck ever makes is an update check, and only if you allow it. It downloads a small list of versions from GitHub and sends nothing you've copied. |
 | **Encrypted at rest** | History is saved with AES-256-GCM in `~/Library/Application Support/Pluck/history.sealed`. The key is random, stored in your login Keychain, and never leaves your Mac. If the file is changed, Pluck refuses to read it. |
 | **Locked-down file** | The history file is readable only by you (permissions 0600, folder 0700) and is excluded from backups, which couldn't decrypt it anyway. |
 | **Never stored on failure** | If the Keychain can't be read, history stays in memory and nothing is written to disk. |
@@ -50,7 +51,8 @@ Pluck sees everything you select, so it's built to keep that to itself.
 | **Excluded means excluded** | In an excluded app, Pluck neither copies on select nor saves your ⌘C copies. |
 | **Safe ⌘C fallback** | The ⌘C keystroke is sent only if the app you selected text in is still in front, so it can't land in another app. |
 | **Auto-delete** | Optionally delete unpinned copies after 1 hour, 1 day, 7 days or 30 days. |
-| **Hardened runtime** | Release builds are signed with a Developer ID and use the hardened runtime. |
+| **Signed updates** | Updates are verified twice before they install: an Ed25519 signature from the release key, and Apple's Developer ID code signature. |
+| **Hardened runtime** | Release builds are signed with a Developer ID, use the hardened runtime and are notarized by Apple. |
 
 **Permissions.** Pluck needs **Accessibility** access to read the text you select and, for the ⌘C fallback, to send that one keystroke. It uses that access for nothing else. You can check the code: [`SelectionWatcher.swift`](Sources/Pluck/SelectionWatcher.swift) holds all of it.
 
@@ -68,7 +70,7 @@ brew install --cask danleach-glitch/tap/pluck
 ```
 
 ### Download
-Get `Pluck-1.0.zip` from [Releases](https://github.com/danleach-glitch/Pluck/releases/latest), unzip it, and move **Pluck** to your Applications folder. Releases are signed with a Developer ID and notarized by Apple.
+Get the latest `Pluck-<version>.zip` from [Releases](https://github.com/danleach-glitch/Pluck/releases/latest), unzip it, and move **Pluck** to your Applications folder. Releases are signed with a Developer ID and notarized by Apple.
 
 ### Build from source
 You need Xcode 16 or later (Swift 6).
@@ -110,7 +112,7 @@ In the history panel:
 | `HistoryStorage` and `HistoryVault` | Encrypt history with CryptoKit and keep the key in the Keychain. |
 | `PluckCore` | The testable logic: history, exclusions, password-field detection and encryption. |
 
-The UI is SwiftUI, hosted in AppKit windows. There are no third-party dependencies.
+The UI is SwiftUI, hosted in AppKit windows. The only third-party dependency is [Sparkle](https://sparkle-project.org), for updates.
 
 ```sh
 swift tools/make-icon.swift   # redraws Resources/AppIcon.icns

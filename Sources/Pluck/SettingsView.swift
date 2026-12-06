@@ -19,8 +19,9 @@ extension Color {
 struct SettingsView: View {
     @ObservedObject var store: PluckStore
     let close: () -> Void
+    var updates: Updates?
 
-    static let size = NSSize(width: 500, height: 630)
+    static let size = NSSize(width: 500, height: 690)
 
     enum Tab: Hashable { case general, excluded }
 
@@ -31,8 +32,9 @@ struct SettingsView: View {
     @AppStorage(Pref.autoDeleteHours) private var autoDeleteHours = 0
     @State private var tab: Tab
 
-    init(store: PluckStore, close: @escaping () -> Void = {}, tab: Tab = .general) {
+    init(store: PluckStore, updates: Updates? = nil, close: @escaping () -> Void = {}, tab: Tab = .general) {
         self.store = store
+        self.updates = updates
         self.close = close
         _tab = State(initialValue: tab)
     }
@@ -266,6 +268,7 @@ struct SettingsView: View {
                     Toggle("", isOn: $openAtLogin).labelsHidden().toggleStyle(.switch)
                         .onChange(of: openAtLogin) { _, on in setOpenAtLogin(on) }
                 }
+                if let updates { UpdatesRow(updates: updates) }
             }
         }
         .disabled(!enabled)
@@ -538,5 +541,21 @@ struct SearchBox: View {
             .strokeBorder(focused ? Color.accentColor.opacity(0.7) : Color.primary.opacity(0.08), lineWidth: focused ? 2 : 1))
         .contentShape(Rectangle())
         .onTapGesture { focused = true }
+    }
+}
+
+/// Opt-in update checks. Shown only in the real app (renders pass no updater).
+struct UpdatesRow: View {
+    @ObservedObject var updates: Updates
+    var body: some View {
+        SettingRow(symbol: "arrow.triangle.2.circlepath", tint: .blue, title: "Check for updates",
+                   caption: "Asks GitHub for new versions. Nothing you copy is sent.") {
+            HStack(spacing: 10) {
+                Button("Check Now") { updates.checkNow() }
+                    .disabled(!updates.canCheck)
+                Toggle("", isOn: $updates.automaticChecks).labelsHidden().toggleStyle(.switch)
+                    .help("Check automatically")
+            }
+        }
     }
 }

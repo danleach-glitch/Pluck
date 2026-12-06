@@ -12,9 +12,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let defaults = UserDefaults.standard
     private var settingsWindow: NSWindow?
     private var aboutWindow: NSWindow?
+    private var updates: Updates!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Pref.registerDefaults()
+        updates = Updates()
         store = PluckStore()
         store.afterPasteboardWrite = { [monitor] in monitor.ignoreCurrent() }
 
@@ -66,7 +68,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func showSettings() {
         if settingsWindow == nil {
-            let view = SettingsView(store: store,
+            let view = SettingsView(store: store, updates: updates,
                                     close: { [weak self] in self?.settingsWindow?.orderOut(nil) })
             let w = BorderlessCardWindow(content: view, size: SettingsView.size)
             w.title = "Pluck Settings"

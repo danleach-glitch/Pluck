@@ -14,15 +14,28 @@ cp Resources/Info.plist "$APP/Contents/Info.plist"
 mkdir -p "$APP/Contents/Resources"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
+# Sparkle (update checks) ships inside the app.
+mkdir -p "$APP/Contents/Frameworks"
+ditto "$(dirname "$BIN")/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
+install_name_tool -add_rpath @executable_path/../Frameworks "$APP/Contents/MacOS/Pluck"
+
 # Sign with a Developer ID if this Mac has one: macOS ties the Accessibility
 # grant to the signing team, so it then survives rebuilds. Falls back to an
 # ad-hoc signature, which needs Accessibility re-granted after every build.
 IDENTITY="$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application:[^"]*\)".*/\1/p' | head -1)"
 if [[ -n "$IDENTITY" ]]; then
-  codesign --force --options runtime --timestamp --sign "$IDENTITY" "$APP"
+  # Sign Sparkle's helpers inside out, then the app (Sparkle's documented order).
+  SPK="$APP/Contents/Frameworks/Sparkle.framework/Versions/B"
+  sign() { codesign --force --options runtime --timestamp --sign "$IDENTITY" "$@"; }
+  sign "$SPK/XPCServices/Installer.xpc"
+  sign --preserve-metadata=entitlements "$SPK/XPCServices/Downloader.xpc"
+  sign "$SPK/Autoupdate"
+  sign "$SPK/Updater.app"
+  sign "$APP/Contents/Frameworks/Sparkle.framework"
+  sign "$APP"
 else
   echo "warning: no Developer ID certificate found; signing ad-hoc" >&2
-  codesign --force --sign - --identifier com.danleach.Pluck "$APP"
+  codesign --force --deep --sign - --identifier com.danleach.Pluck "$APP"
 fi
 
 echo "Built $PWD/$APP"

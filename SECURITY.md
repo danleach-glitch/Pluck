@@ -14,7 +14,8 @@ Examples of what counts:
 - Copied text being written to disk unencrypted, or the encryption being bypassed
 - Text from password fields, excluded apps or concealed copies being copied or saved
 - The ⌘C fallback reaching an app other than the one you selected text in
-- Any network traffic from Pluck
+- Any network traffic from Pluck other than the opt-in update check, or an update check that sends copied text
+- A way to install an update that isn't signed with Pluck's release key
 
 Out of scope: other apps reading the macOS clipboard, and Universal Clipboard sharing copies with your other devices. These are macOS behaviours, and the README covers them.
 
