@@ -6,27 +6,32 @@
 <title>Pluck: clipboard history for Mac, iPhone and iPad</title>
 <meta name="description" content="Select text on your Mac and it's copied. Every copy kept, encrypted, and synced end-to-end to your iPhone and iPad. Free, open source, no account.">
 <!--
-  App Store ID: the ONE place to change it. main.js reads this tag and fills in
-  every link marked data-appstore. PLACEHOLDER until the listing is live.
+  App Store launch switch. Until the app is live, every [data-appstore] element
+  reads "Coming soon" and links to #download. On launch day, uncomment the tag
+  below with the real ID: main.js then turns every badge into
+  "Download on the App Store" pointing at the listing, and iOS Safari shows
+  Apple's Smart App Banner.
+  <meta name="apple-itunes-app" content="app-id=YOUR_APP_ID">
 -->
-<meta name="apple-itunes-app" content="app-id=6843639316">
 <meta name="theme-color" content="#FFD84A">
 <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png">
 <link rel="icon" type="image/png" sizes="256x256" href="assets/icon-256.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://pluckapp.io/">
+<link rel="canonical" href="https://pluckapp.io/">
 <meta property="og:site_name" content="Pluck">
 <meta property="og:title" content="Pluck: select text, it's copied">
 <meta property="og:description" content="Clipboard history for Mac, iPhone and iPad. Encrypted, synced end-to-end through your own iCloud. Free and open source.">
-<meta property="og:image" content="assets/social-preview.jpg">
+<meta property="og:image" content="https://pluckapp.io/assets/social-preview.jpg">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="Pluck app icon with the words: Select text. It's copied.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Pluck: select text, it's copied">
 <meta name="twitter:description" content="Clipboard history for Mac, iPhone and iPad. Encrypted, synced end-to-end through your own iCloud. Free and open source.">
-<meta name="twitter:image" content="assets/social-preview.jpg">
+<meta name="twitter:image" content="https://pluckapp.io/assets/social-preview.jpg">
 
 <link rel="stylesheet" href="styles.css">
 <script src="main.js" defer></script>
@@ -58,7 +63,7 @@
       <a href="#privacy">Privacy</a>
       <a href="#faq">FAQ</a>
     </nav>
-    <a class="nav-cta" data-appstore href="https://github.com/danleach-glitch/Pluck" aria-label="Get Pluck on the App Store"><svg aria-hidden="true"><use href="#apple"/></svg>Get Pluck</a>
+    <a class="nav-cta" data-appstore href="#download"><svg aria-hidden="true"><use href="#apple"/></svg><span class="cta-label">Coming soon</span></a>
   </div>
 </header>
 
@@ -73,9 +78,9 @@
         <h1 class="mega">Select.<br>It's copied.</h1>
         <div class="hero-foot">
           <p class="sub">Clipboard history for Mac, iPhone and iPad. Free.</p>
-          <a class="badge" data-appstore href="https://github.com/danleach-glitch/Pluck" aria-label="Download on the App Store">
+          <a class="badge" data-appstore href="#download" aria-label="Coming soon to the App Store">
             <svg class="badge-apple" aria-hidden="true"><use href="#apple"/></svg>
-            <span class="badge-text"><span class="badge-small">Download on the</span><span class="badge-big">App Store</span></span>
+            <span class="badge-text"><span class="badge-small">Coming soon to the</span><span class="badge-big">App Store</span></span>
           </a>
         </div>
         <p class="sr-only">Animation: text selected on a Mac appears at the top of Pluck's menu bar history, travels encrypted through iCloud, and appears in Pluck on an iPhone.</p>
@@ -360,13 +365,13 @@
   <div class="wrap">
     <h2 id="final-h" class="mega">Get Pluck.</h2>
     <div class="final-row">
-      <a class="badge" data-appstore href="https://github.com/danleach-glitch/Pluck" aria-label="Download on the App Store">
+      <a class="badge" data-appstore href="#download" aria-label="Coming soon to the App Store">
         <svg class="badge-apple" aria-hidden="true"><use href="#apple"/></svg>
-        <span class="badge-text"><span class="badge-small">Download on the</span><span class="badge-big">App Store</span></span>
+        <span class="badge-text"><span class="badge-small">Coming soon to the</span><span class="badge-big">App Store</span></span>
       </a>
       <p class="sub">Mac, iPhone and iPad. One download.</p>
     </div>
-    <p class="brew">Homebrew: <code>brew install --cask danleach-glitch/tap/pluck</code></p>
+    <p class="brew">On the Mac today: <code>brew install --cask danleach-glitch/tap/pluck</code> or <a href="https://github.com/danleach-glitch/Pluck/releases/latest">download from GitHub</a>.</p>
   </div>
 </section>
 

@@ -2,12 +2,19 @@
 (function () {
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  // 1. App Store link: the apple-itunes-app meta tag is the single source of truth.
+  // 1. App Store: "Coming soon" until the apple-itunes-app meta tag exists.
+  //    With it, every [data-appstore] element links to the listing.
   var meta = document.querySelector('meta[name="apple-itunes-app"]');
   var m = meta && /app-id=(\d+)/.exec(meta.content);
   if (m) {
     var url = 'https://apps.apple.com/app/id' + m[1];
-    document.querySelectorAll('[data-appstore]').forEach(function (a) { a.href = url; });
+    document.querySelectorAll('[data-appstore]').forEach(function (a) {
+      a.href = url;
+      var small = a.querySelector('.badge-small');
+      if (small) { small.textContent = 'Download on the'; a.setAttribute('aria-label', 'Download on the App Store'); }
+      var label = a.querySelector('.cta-label');
+      if (label) { label.textContent = 'Get Pluck'; a.setAttribute('aria-label', 'Get Pluck on the App Store'); }
+    });
   }
 
   var hasIO = 'IntersectionObserver' in window;
