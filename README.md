@@ -2,18 +2,20 @@
   <img src="docs/icon.png" width="128" height="128" alt="Pluck app icon">
 </p>
 
-<h1 align="center">Pluck</h1>
+<h1 align="center">Pluck.</h1>
 
 <p align="center">
-  Select text anywhere on your Mac and it's already copied.<br>
-  Recent copies wait in the menu bar.
+  <strong>Select. It's copied.</strong><br>
+  Clipboard history for Mac, iPhone and iPad. Free.
 </p>
 
 <p align="center">
-  <img src="docs/pluck-demo.gif" width="880" alt="Selecting a phrase copies it; clicking the menu bar icon shows it at the top of Pluck's history, and typing searches older copies">
+  <img src="docs/pluck-mac.png" width="720" alt="A phrase selected in Notes is at the top of Pluck's history panel, highlighted yellow and marked On clipboard">
 </p>
 
-Pluck is a small, open-source menu bar app for macOS. It copies any text you select, with no ⌘C needed, and keeps a searchable history of what you've copied. Nothing you copy ever leaves your Mac, and your history is encrypted on disk.
+Pluck is a small, open-source menu bar app for macOS, with a companion app for iPhone and iPad. It copies any text you select, with no ⌘C needed, and keeps a searchable history of what you've copied. Your history is encrypted on disk, and nothing leaves your devices unless you turn on end-to-end encrypted iCloud sync.
+
+Website: [pluckapp.io](https://pluckapp.io)
 
 ## Features
 
@@ -22,20 +24,26 @@ Pluck is a small, open-source menu bar app for macOS. It copies any text you sel
 - Works in apps that share their selection with macOS (most do). For apps that don't, Pluck can press ⌘C for you. You can turn this off.
 
 **History panel**
-- Click the menu bar icon to see recent copies, newest first.
-- Each copy shows the app it came from and when.
-- Type to search. Press ↑ ↓ and Return to copy, ⌘1–⌘9 for the first nine, and Esc to close.
-- Pin copies you reuse. Pinned copies stay at the top and are never cleared or deleted automatically.
-- The copy that's on the clipboard now is marked with a yellow dot.
+- Click the menu bar icon to see recent copies, newest first. White by day, a soft near-black at night, with fine lines between copies.
+- Each copy shows the app it came from and when. Links show by their site.
+- Type to search, or filter by All, Text, Links, Images or Files. Press ↑ ↓ and Return to copy, hold ⌘ to see ⌘1–⌘9 for the first nine, and Esc to close.
+- Pin copies you reuse (⌘P). Pinned copies have a yellow pin, stay at the top and are never cleared or deleted automatically.
+- The copy that's on the clipboard now is marked **On clipboard** in yellow.
+- Settings is at the top of the panel and a Pluck on/off switch at the bottom. About, Quit and "Don't Save from" the current app are in the ⋯ menu.
 - Your normal ⌘C copies are saved too.
 - Images are saved too: screenshots copied to the clipboard, Copy Image in a browser, a selection in Preview. They show as thumbnails; type "image" to list only images.
 - Copied files are saved too. Copy files in Finder, then pick them from Pluck later to paste them anywhere. Pluck saves where the files are, not the files themselves. The first time you copy from Downloads, Desktop or Documents, macOS asks if Pluck may access that folder, so it can hand the files back. You can turn file saving off in Settings.
 
 **iPhone and iPad (optional)**
+
+<img src="docs/pluck-iphone.png" width="220" align="right" alt="Pluck on iPhone: the same history, with a yellow + button to add the clipboard">
+
 - Turn on iCloud sync and the same history is in the Pluck app on your iPhone or iPad. Tap a copy to put it on the clipboard there.
-- Save from the iPhone too: the Paste button, the share sheet (Save to Pluck) or a Shortcut.
+- Save from the iPhone too: the yellow + button, the share sheet (Save to Pluck) or a Shortcut.
 - The Pluck keyboard types any copy into any app.
 - Off until you turn it on. Copies are encrypted on your device with a key only your devices have before they reach iCloud.
+
+<br clear="right">
 
 **Control**
 - Turn Pluck off everywhere with one switch, or disable it in the app you're using with one click.
@@ -107,9 +115,11 @@ In the history panel:
 | Type | Search copies |
 | ↑ ↓ | Move the selection |
 | Return | Copy the selected item and close |
-| ⌘1 – ⌘9 | Copy one of the first nine items |
+| ⌘1 – ⌘9 | Copy one of the first nine items (hold ⌘ to see the numbers) |
+| ⌘P | Pin or unpin the selected item |
+| ⌘⌫ | Delete the selected item |
 | ⌘, | Open Settings |
-| Esc | Close |
+| Esc or ⌘W | Close |
 
 ## How it works
 
