@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.1] - 2026-12-07
+
 ### Added
 - iCloud sync, and Pluck for iPhone and iPad. Turn it on in Settings → iCloud on the Mac and in the iOS app to keep the same history on all your devices. Each copy is encrypted on your device with a key only your devices have (kept in iCloud Keychain) before it reaches iCloud; there's no Pluck server and no login. Off by default.
 - The Pluck keyboard for iPhone and iPad: your history in any app's keyboard. Tap a copy to type it.

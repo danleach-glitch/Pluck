@@ -259,14 +259,16 @@ extension PhoneStore {
     private func addDemoCopies() {
         let now = Date()
         let samples: [(String, String, TimeInterval)] = [
-            ("https://developer.apple.com/documentation/cloudkit/cksyncengine", "com.apple.Safari", 3600 * 5),
+            ("Thanks! I'll send the slides over before Friday.", "com.apple.mail", 3600 * 50),
+            ("Wi-Fi: Larchwood-Guest · password on the fridge", "com.apple.Notes", 3600 * 26),
+            ("1Z 999 AA1 01 2345 6784", "com.apple.Safari", 3600 * 3),
             ("Meet at the north entrance, 6:30. Table's under Leach.", "com.apple.MobileSMS", 3600 * 2),
-            ("brew install --cask danleach-glitch/tap/pluck", "com.apple.Terminal", 1800),
-            ("func syncApply(received: [ReceivedClip], removed: @escaping (ClipEntry) -> Bool)", "com.apple.dt.Xcode", 600),
-            ("Pluck keeps your copies in sync between Mac and iPhone, encrypted with a key only your devices have.", "com.apple.Notes", 60),
+            ("https://www.nps.gov/yose/planyourvisit/conditions.htm", "com.apple.Safari", 3600),
+            ("14 Larch Lane, Bristol BS3 4QT", "com.apple.Notes", 1200),
+            ("Gate B32, boarding 18:40", "com.apple.mail", 120),
         ]
         for (text, app, age) in samples { history.add(text, app: app, date: now.addingTimeInterval(-age)) }
-        if let first = history.entries.last { history.togglePin(id: first.id) }
+        if let wifi = history.entries.first(where: { $0.text.hasPrefix("Wi-Fi") }) { history.togglePin(id: wifi.id) }
         save()
     }
 }

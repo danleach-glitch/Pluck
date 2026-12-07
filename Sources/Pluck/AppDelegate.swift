@@ -30,22 +30,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // Demo copies (never saved), drawn in a plain stack: ImageRenderer skips lazy stacks.
             let now = Date()
             let demo: [ClipEntry] = [
-                ("CopyQ", "com.google.Chrome", 26, true), ("getpluck", "com.google.Chrome", 8, false),
-                ("https://lovepluck.com/", "com.google.Chrome", 8, false),
-                ("https://expo.dev/accounts/danleach/projects/danleach/builds/a811bc27-94f1-4c55", "com.apple.Terminal", 8, false),
+                ("Wi-Fi: Larchwood-Guest · password on the fridge", "com.apple.Notes", 1500, true),
+                ("the north trail closes at 4 pm", "com.apple.Safari", 0.1, false),
+                ("git switch -c fix/menu-spacing", "com.apple.Terminal", 9, false),
+                ("Thanks! I'll send the slides over before Friday.", "com.apple.mail", 22, false),
+                ("https://www.nps.gov/yose/planyourvisit/conditions.htm", "com.apple.Safari", 41, false),
                 ("Gate B32, boarding 18:40", "com.apple.MobileSMS", 60, false),
-                ("func syncApply(received: [ReceivedClip], removed: @escaping (ClipEntry) -> Bool)", "com.apple.dt.Xcode", 90, false),
+                ("Table for four, 7:30, under Rivera", "com.apple.Notes", 95, false),
             ].map { ClipEntry(text: $0.0, date: now.addingTimeInterval(Double(-$0.2 * 60)), appBundleID: $0.1, pinned: $0.3) }
             let selectedIndex = args.contains("-select") ? 2 : -1
             let rows = VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(demo.enumerated()), id: \.element.id) { n, entry in
                     ClipRow(entry: entry, store: self.store, number: n + 1, selected: n == selectedIndex,
-                            onClipboard: entry.text == "getpluck", showNumber: args.contains("-cmd"),
+                            onClipboard: entry.text.hasPrefix("the north trail"), showNumber: args.contains("-cmd"),
                             onChoose: {}, onPin: {}, onRemove: {})
                 }
             }
             let panelish = VStack(alignment: .leading, spacing: 0) {
-                HStack { PaperWordmark(size: 17); Spacer() }
+                HStack(spacing: 10) {
+                    PaperWordmark(size: 17); Spacer()
+                    Text("Synced").font(.system(size: 12)).foregroundStyle(.secondary)
+                    Image(systemName: "gearshape").font(.system(size: 14)).foregroundStyle(.secondary)
+                }
                     .padding(.horizontal, 18).padding(.top, 14)
                 VStack(spacing: 0) {
                     Text("Search copies").font(.system(size: 15)).foregroundStyle(.tertiary)
