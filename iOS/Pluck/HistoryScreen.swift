@@ -29,7 +29,7 @@ struct HistoryScreen: View {
             headerBand
             ScrollViewReader { proxy in
             List {
-                if !syncEnabled, store.sync != nil, query.isEmpty {
+                if !syncEnabled, store.sync != nil, query.isEmpty, !Self.demoSynced {
                     syncPrompt
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
@@ -82,6 +82,13 @@ struct HistoryScreen: View {
         }
     }
 
+    /// Screenshots: -PluckDemoSynced shows the header as if iCloud sync were on.
+    #if DEBUG
+    static let demoSynced = ProcessInfo.processInfo.arguments.contains("-PluckDemoSynced")
+    #else
+    static let demoSynced = false
+    #endif
+
     // MARK: Header
 
     /// Paper: "Pluck." with the sync status and Settings, an underlined search
@@ -91,7 +98,12 @@ struct HistoryScreen: View {
             HStack(alignment: .center, spacing: 12) {
                 PaperWordmark(size: 32)
                 Spacer()
-                if let sync = store.sync, syncEnabled { SyncStatusText(sync: sync) }
+                if Self.demoSynced {
+                    HStack(spacing: 6) {
+                        Circle().fill(.green).frame(width: 7, height: 7)
+                        Text("Synced").font(.footnote).foregroundStyle(.secondary)
+                    }
+                } else if let sync = store.sync, syncEnabled { SyncStatusText(sync: sync) }
                 Button { showSettings = true } label: {
                     Image(systemName: "gearshape")
                         .font(.system(size: 19))
