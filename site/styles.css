@@ -509,3 +509,124 @@ details code { background: #fff; padding: 2px 6px; border-radius: 6px; }
 
 .nav-cta svg { width: 13px; height: 16px; margin-top: -2px; }
 .brew a { font-weight: 800; }
+
+/* ============ Phones: a layout of its own ============
+   Below 760px the desktop scenes (wide Mac demo, sticky phone, bento) give way
+   to portrait scenes made for a phone screen. .m-only shows only here,
+   .d-only only above. */
+.m-only { display: none; }
+@media (max-width: 760px) {
+  .d-only { display: none !important; }
+  .m-only { display: block; }
+  main { display: flex; flex-direction: column; }
+  .m-hero { order: 1; } .kb-band { order: 2; } .m-ways { order: 3; } .statement { order: 4; }
+  .bento-band { order: 5; } .free { order: 6; } .privacy { order: 7; } .faq { order: 8; } .final { order: 9; }
+  .band { padding: 72px 0; }
+  .mega { font-size: clamp(3rem, 15vw, 4.6rem); }
+  .big { font-size: clamp(2.5rem, 12vw, 3.6rem); }
+
+  /* Hero */
+  .m-hero { padding: 40px 0 56px; overflow: hidden; }
+  .m-hero .mega { font-size: clamp(3rem, 15.5vw, 4.4rem); line-height: .88; }
+  .m-hero .sub { margin: 18px 0 24px; }
+  .m-hero .badge { height: 54px; }
+
+  /* Shared: the cycling caption under a scene */
+  .m-say { position: relative; height: 1.4em; margin: 22px 24px 0; text-align: center; font: 800 1.35rem/1.4 var(--display); letter-spacing: -.02em; }
+  .m-say span { position: absolute; inset: 0; opacity: 0; }
+  .m-say .ms1 { animation-name: mSay1; } .m-say .ms2 { animation-name: mSay2; } .m-say .ms3 { animation-name: mSay3; }
+
+  /* Hero phone: copy in Safari, tap + in Pluck, saved */
+  .mp { --t: 10s; --still: .6; margin: 40px 0 0; }
+  .mp-phone { --w: min(80vw, 330px); font-size: calc(var(--w) / 22); position: relative; width: 22em; height: 46em; margin: 0 auto;
+    background: #fff; border: .75em solid #000; border-radius: 3.6em; overflow: hidden; box-shadow: 0 30px 60px -25px rgba(0,0,0,.5); }
+  .mp-island { position: absolute; z-index: 5; top: .7em; left: 50%; width: 6.2em; height: 1.8em; margin-left: -3.1em; background: #000; border-radius: 1em; }
+  .mp-safari, .mp-pluck { position: absolute; inset: 0; padding: 3.8em 1.3em 0; }
+  .mp-safari { animation-name: mOutAt24; }
+  .mp-pluck { animation-name: mInAt24; }
+  .mp-h { display: block; font: 800 1.5em/1.2 var(--display); margin: .6em 0 .5em; letter-spacing: -.02em; }
+  .mp-safari p { font-size: 1em; line-height: 1.55; color: #333; }
+  .mp-sel { background: linear-gradient(#B3D7FF, #B3D7FF) no-repeat 0 0 / 0% 100%; animation-name: mSel; }
+  .mp-menu { position: absolute; left: 2.6em; top: 12.2em; display: flex; background: #2C2C2E; color: #fff; border-radius: .7em; font-size: .9em; animation-name: mMenu; }
+  .mp-menu span { padding: .6em .8em; } .mp-menu span + span { border-left: 1px solid #48484A; }
+  .mp-url { position: absolute; left: 1.2em; right: 1.2em; bottom: 1.6em; height: 2.8em; border-radius: 1.4em; background: #F2F2F5; display: grid; place-items: center; font-size: .95em; color: #555; }
+  .mp-tap { position: absolute; width: 3em; height: 3em; margin: -1.5em 0 0 -1.5em; border-radius: 50%; background: rgba(27,28,34,.22); border: .15em solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.3); opacity: 0; }
+  .mp-tap1 { left: 4.4em; top: 13.4em; animation-name: mTap1; }
+  .mp-tap2 { right: 2.9em; bottom: 3.7em; margin: 0 -1.5em -1.5em 0; animation-name: mTap2; }
+  .mp-head { display: flex; justify-content: space-between; align-items: center; }
+  .mp-head .wm { font-size: 1.7em; }
+  .mp-gear { width: 1.2em; height: 1.2em; border: .17em solid #9A9AA2; border-radius: 50%; }
+  .mp-search { font-size: 1em; color: #B0B0B6; padding: .5em 0; border-bottom: 2px solid #ECECEF; margin-top: .4em; }
+  .mp-filters { display: flex; gap: 1em; font-size: .82em; color: #8E8E96; margin: .8em 0 .3em; }
+  .mp-filters b { color: var(--ink); background: linear-gradient(transparent 55%, var(--yellow) 55%); }
+  .mp-list { margin: 0 -1.3em; }
+  .mp-row { overflow: hidden; border-top: 1px solid #ECECEF; }
+  .mp-row > div { padding: .62em 1.3em; font-size: .95em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mp-row small { display: block; font-size: .78em; color: #8E8E96; margin-top: .1em; }
+  .mp-row em { font-style: normal; font-weight: 700; font-size: .9em; background: var(--ink); color: var(--yellow); padding: 0 .35em; border-radius: .3em; margin-right: .4em; }
+  .mp-new, .mp-hot { background: var(--yellow); }
+  .mp-new small, .mp-hot small { color: rgba(27,28,34,.6); }
+  .mp-new { animation-name: mRow; }
+  .mp-plus { position: absolute; right: .6em; bottom: 1.1em; width: 1.7em; height: 1.7em; border-radius: 50%; background: var(--yellow); display: grid; place-items: center; font-size: 2em; font-weight: 600; box-shadow: 0 .2em .5em rgba(0,0,0,.22); }
+  .mp-toast { position: absolute; left: 1.3em; bottom: 2.5em; white-space: nowrap; background: #F2F2F5; border-radius: 1.5em; padding: .5em 1em; font-weight: 700; font-size: .9em; box-shadow: 0 .3em .8em rgba(0,0,0,.12); opacity: 0; animation-name: mToast; }
+
+  /* Mac, portrait */
+  .statement { padding-bottom: 72px; }
+  .statement .mega { font-size: clamp(4rem, 24vw, 6rem); }
+  .mm { --t: 9s; --still: .7; margin: 44px 0 0; }
+  .mm-screen { --w: min(88vw, 380px); font-size: calc(var(--w) / 24); position: relative; width: 24em; height: 16.5em; margin: 0 auto; border-radius: 1em; overflow: hidden;
+    background: linear-gradient(150deg, #C9D6E8 0%, #E9DCCB 55%, #F1C9A5 100%); color: var(--ink); box-shadow: 0 25px 50px -20px rgba(0,0,0,.6); }
+  .mm-bar { display: flex; align-items: center; gap: .9em; height: 1.9em; padding: 0 .9em; background: rgba(255,255,255,.6); font-size: .78em; }
+  .mm-apple { width: .9em; height: 1.1em; } .mm-sp { flex: 1; }
+  .mm-icon { width: 1.3em; height: 1em; border-radius: .25em; background: var(--ink); box-shadow: 0 0 0 .35em transparent; animation-name: mIcon; }
+  .mm-win { position: absolute; left: 1.2em; right: 1.2em; top: 3.2em; background: #fff; border-radius: .7em; padding: 0 1.2em 1.2em; box-shadow: 0 1em 2em -1em rgba(0,0,0,.35); }
+  .mm-tb { display: flex; gap: .4em; align-items: center; height: 2.2em; margin: 0 -1.2em .9em; padding: 0 .9em; background: #F3F3F3; border-radius: .7em .7em 0 0; border-bottom: 1px solid #E3E3E3; }
+  .mm-tb i { width: .65em; height: .65em; border-radius: 50%; background: #FF5F57; } .mm-tb i:nth-child(2) { background: #FEBC2E; } .mm-tb i:nth-child(3) { background: #28C840; }
+  .mm-copied { margin-left: auto; font-style: normal; font-weight: 700; font-size: .75em; display: inline-flex; gap: .3em; align-items: center; background: var(--ink); color: var(--yellow); padding: .15em .6em; border-radius: 1em; opacity: 0; animation-name: mCopied; }
+  .mm-copied svg { width: 1em; height: 1em; }
+  .mm-win b { font: 800 1.2em/1.2 var(--display); }
+  .mm-win p { font-size: .95em; line-height: 1.55; margin: .5em 0 0; color: #333; }
+  .mm-sel { background: linear-gradient(#B3D7FF, #B3D7FF) no-repeat 0 0 / 0% 100%; animation-name: mmSel; }
+  .mm-cur { position: absolute; width: .12em; height: 1.2em; background: var(--ink); left: 7.4em; top: 6.9em; animation-name: mmCur; }
+  .mm-panel { position: absolute; right: .8em; left: 4.5em; top: 2.3em; background: #fff; border-radius: .8em; padding: .8em 1em 0; overflow: hidden; box-shadow: 0 1.2em 2.4em -1em rgba(0,0,0,.45); opacity: 0; animation-name: mmPanel; }
+  .mm-panel .wm { font-size: 1.2em; } .mm-sync { font-size: .7em; color: #8E8E96; }
+  .mm-panel .mp-head { margin-bottom: .6em; }
+  .mm-panel .mp-row { margin: 0 -1em; } .mm-panel .mp-row > div { padding: .55em 1em; font-size: .82em; }
+  .statement .m-say { color: #fff; }
+
+  /* Save from anywhere */
+  .ways { list-style: none; margin: 34px 0 0; padding: 0; display: grid; gap: 14px; }
+  .ways li { display: flex; gap: 16px; align-items: center; background: #fff; border-radius: 22px; padding: 16px 18px; }
+  .way-ic { flex: none; width: 52px; height: 52px; border-radius: 16px; background: var(--ink); color: var(--yellow); display: grid; place-items: center; }
+  .way-ic svg { width: 26px; height: 26px; }
+  .way-plus { border-radius: 50%; background: var(--yellow); color: var(--ink); font-size: 30px; font-weight: 600; box-shadow: inset 0 0 0 2px var(--ink); }
+  .ways b { font: 900 1.25rem/1.2 var(--display); letter-spacing: -.02em; }
+  .ways p { margin: 3px 0 0; font-size: .95rem; line-height: 1.35; color: #4A4B55; }
+
+  /* Bento, trimmed to what reads on a phone */
+  .t-shot, .t-exclude, .t-keys { display: none !important; }
+  .bento { grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(150px, auto); grid-template-areas: "search pin" "kinds kinds" "auto keep"; gap: 12px; }
+
+  /* Keyboard: a little tighter */
+  .kb-grid { gap: 32px; }
+  .kb-wrap { max-width: 330px; }
+  .kb-phone { aspect-ratio: 9 / 15.5; }
+}
+
+@keyframes mOutAt24 { 0%, 23% { opacity: 1; } 26%, 96% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes mInAt24 { 0%, 23% { opacity: 0; } 26%, 96% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes mSel { 0%, 3% { background-size: 0% 100%; } 11%, 100% { background-size: 100% 100%; } }
+@keyframes mMenu { 0%, 12% { opacity: 0; transform: scale(.9); } 14%, 21% { opacity: 1; transform: none; } 23%, 100% { opacity: 0; } }
+@keyframes mTap1 { 0%, 16% { opacity: 0; transform: scale(1.5); } 18% { opacity: 1; transform: scale(1); } 20% { transform: scale(.8); } 22%, 100% { opacity: 0; } }
+@keyframes mTap2 { 0%, 31% { opacity: 0; transform: scale(1.5); } 33% { opacity: 1; transform: scale(1); } 35% { transform: scale(.8); } 37%, 100% { opacity: 0; } }
+@keyframes mRow { 0%, 36% { max-height: 0; opacity: 0; border-top-width: 0; } 40%, 94% { max-height: 5em; opacity: 1; } 98%, 100% { max-height: 0; opacity: 0; } }
+@keyframes mToast { 0%, 38% { opacity: 0; transform: translateY(.5em); } 41%, 62% { opacity: 1; transform: none; } 66%, 100% { opacity: 0; } }
+@keyframes mSay1 { 0%, 24% { opacity: 1; } 27%, 97% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes mSay2 { 0%, 25% { opacity: 0; } 28%, 37% { opacity: 1; } 40%, 100% { opacity: 0; } }
+@keyframes mSay3 { 0%, 38% { opacity: 0; } 41%, 95% { opacity: 1; } 98%, 100% { opacity: 0; } }
+/* Mac scene timings reuse mSay1–3 with its own loop length */
+@keyframes mmSel { 0%, 6% { background-size: 0% 100%; } 20%, 100% { background-size: 100% 100%; } }
+@keyframes mmCur { 0%, 5% { transform: translateX(0); opacity: 1; } 20% { transform: translateX(11.5em); opacity: 1; } 24%, 100% { opacity: 0; transform: translateX(11.5em); } }
+@keyframes mCopied { 0%, 22% { opacity: 0; transform: scale(.8); } 25%, 38% { opacity: 1; transform: none; } 41%, 100% { opacity: 0; } }
+@keyframes mIcon { 0%, 38% { box-shadow: 0 0 0 .35em transparent; } 41%, 94% { box-shadow: 0 0 0 .35em rgba(0,0,0,.12); } 98%, 100% { box-shadow: 0 0 0 .35em transparent; } }
+@keyframes mmPanel { 0%, 40% { opacity: 0; transform: translateY(-.8em); } 44%, 94% { opacity: 1; transform: none; } 98%, 100% { opacity: 0; } }
