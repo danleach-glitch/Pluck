@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/pluck-mac.png" width="720" alt="A phrase selected in Notes is at the top of Pluck's history panel, highlighted yellow and marked On clipboard">
+  <img src="docs/pluck-demo-paper.gif" width="880" alt="Selecting a phrase in Notes copies it; then it's at the top of Pluck's history in the menu bar, marked On clipboard">
 </p>
 
 Pluck is a small, open-source menu bar app for macOS, with a companion app for iPhone and iPad. It copies any text you select, with no ⌘C needed, and keeps a searchable history of what you've copied. Your history is encrypted on disk, and nothing leaves your devices unless you turn on end-to-end encrypted iCloud sync.
