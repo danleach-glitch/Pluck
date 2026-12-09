@@ -2,18 +2,14 @@
 (function () {
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  // 1. App Store: "Coming soon" until the apple-itunes-app meta tag exists.
-  //    With it, every [data-appstore] element links to the listing.
-  var meta = document.querySelector('meta[name="apple-itunes-app"]');
-  var m = meta && /app-id=(\d+)/.exec(meta.content);
-  if (m) {
-    var url = 'https://apps.apple.com/app/id' + m[1];
-    document.querySelectorAll('[data-appstore]').forEach(function (a) {
-      a.href = url;
-      var small = a.querySelector('.badge-small');
-      if (small) { small.textContent = 'Download on the'; a.setAttribute('aria-label', 'Download on the App Store'); }
-      var label = a.querySelector('.cta-label');
-      if (label) { label.textContent = 'Get Pluck'; a.setAttribute('aria-label', 'Get Pluck on the App Store'); }
+  // 1. App Store buttons: computers get the Mac listing. Phones and tablets keep
+  //    the plain link, which iOS opens in the App Store app. iPadOS Safari
+  //    claims to be a Mac, so touch support tells an iPad apart.
+  var ua = navigator.userAgent;
+  var mobile = /iPhone|iPad|iPod|Android/.test(ua) || navigator.maxTouchPoints > 1;
+  if (!mobile) {
+    document.querySelectorAll('a[href^="https://apps.apple.com/"]').forEach(function (a) {
+      a.href = a.href + (a.href.indexOf('?') < 0 ? '?' : '&') + 'platform=mac';
     });
   }
 
